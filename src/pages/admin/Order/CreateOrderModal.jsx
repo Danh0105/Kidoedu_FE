@@ -5,7 +5,10 @@ import ProductDropdown from "./ProductDropdown";
 
 const API_BASE = process.env.REACT_APP_API_URL;
 
-export default function CreateOrderModal({ show, onClose }) {
+export default function CreateOrderModal({ show, onClose, onCreated }) {
+    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState("cod");
     // ==========================
     // SẢN PHẨM ĐÃ CHỌN
     // ==========================
@@ -48,7 +51,7 @@ export default function CreateOrderModal({ show, onClose }) {
     const [shippingInfo, setShippingInfo] = useState([]);
 
     useEffect(() => {
-        fetchCitys();
+        fetchCitys().catch(() => setError("Không tải được danh sách tỉnh/thành."));
 
         const saved = Cookies.get("shippingInfo");
         if (saved) {
@@ -64,14 +67,22 @@ export default function CreateOrderModal({ show, onClose }) {
     };
 
     const fetchDistricts = async (cityId) => {
-        const res = await axios.get(`https://esgoo.net/api-tinhthanh/2/${cityId}.htm`);
-        setDistricts(res.data.data);
+        setDistricts([]);
         setWards([]);
+        if (!cityId) return;
+        try {
+            const res = await axios.get(`https://esgoo.net/api-tinhthanh/2/${cityId}.htm`);
+            setDistricts(res.data.data);
+        } catch { setError("Không tải được danh sách quận/huyện."); }
     };
 
     const fetchWards = async (districtId) => {
-        const res = await axios.get(`https://esgoo.net/api-tinhthanh/3/${districtId}.htm`);
-        setWards(res.data.data);
+        setWards([]);
+        if (!districtId) return;
+        try {
+            const res = await axios.get(`https://esgoo.net/api-tinhthanh/3/${districtId}.htm`);
+            setWards(res.data.data);
+        } catch { setError("Không tải được danh sách phường/xã."); }
     };
 
     const handleCityChange = (e) => {
@@ -189,13 +200,19 @@ export default function CreateOrderModal({ show, onClose }) {
     // SUBMIT FORM → GỬI USER PAYLOAD
     // ==========================
     const submit = async () => {
+        if (saving) return;
+        setError("");
+        const userPayload = buildUserPayload();
+        if (!userPayload.email.trim() || !userPayload.username.trim()) return setError("Hãy nhập tên và email khách hàng.");
+        if (!items.length) return setError("Hãy thêm ít nhất một sản phẩm.");
+        setSaving(true);
         try {
-            const userPayload = buildUserPayload();
 
             const payload = {
-                username: userPayload.username,
-                email: userPayload.email,
-                address: userPayload.address,
+                ...userPayload,
+                username: userPayload.username.trim(),
+                email: userPayload.email.trim(),
+                paymentMethod,
                 items: items.map(it => ({
                     variantId: it.variantId || null,
                     productId: it.productId,
@@ -207,15 +224,14 @@ export default function CreateOrderModal({ show, onClose }) {
 
             const url = getRegisterApi();
 
-            console.log("SENDING PAYLOAD:", payload);
-
             await axios.post(url, payload);
-
-            alert("Gửi dữ liệu thành công!");
+            onCreated?.();
             onClose();
         } catch (err) {
-            console.error(err);
-            alert("Lỗi gửi dữ liệu!");
+            const message = err.response?.data?.message;
+            setError(Array.isArray(message) ? message.join(". ") : message || "Không tạo được đơn hàng.");
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -223,18 +239,26 @@ export default function CreateOrderModal({ show, onClose }) {
     if (!show) return null;
 
     return (
-        <div className="modal d-block" style={{ background: "rgba(0,0,0,0.5)" }}>
+        <div className="modal d-block" style={{ background: "rgba(0,0,0,0.5)" }} role="dialog" aria-modal="true" aria-labelledby="create-order-title">
             <div className="modal-dialog modal-lg">
                 <div className="modal-content">
 
                     {/* HEADER */}
                     <div className="modal-header">
-                        <h5 className="modal-title">Tạo đơn hàng mới</h5>
+                        <h5 className="modal-title" id="create-order-title">Tạo đơn hàng mới</h5>
                         <button className="btn-close" onClick={onClose}></button>
                     </div>
 
                     {/* BODY */}
                     <div className="modal-body">
+                        <label className="form-label d-block">Phương thức thanh toán
+                            <select aria-label="Phương thức thanh toán" className="form-select" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+                                <option value="cod">Thanh toán khi nhận hàng (COD)</option>
+                                <option value="vietqr">VietQR</option>
+                                <option value="momo">MoMo</option>
+                                <option value="vnpay">VNPay</option>
+                            </select>
+                        </label>
 
                         {/* ============= CHỌN SẢN PHẨM ============= */}
                         <ProductDropdown
@@ -248,7 +272,7 @@ export default function CreateOrderModal({ show, onClose }) {
 
                                     if (index !== -1) {
                                         const updated = [...prev];
-                                        updated[index].quantity += item.quantity;
+                                        updated[index] = { ...updated[index], quantity: updated[index].quantity + item.quantity };
                                         return updated;
                                     }
 
@@ -477,12 +501,13 @@ export default function CreateOrderModal({ show, onClose }) {
 
                     {/* FOOTER */}
                     <div className="modal-footer">
-                        <button className="btn btn-secondary" onClick={onClose}>
+                        {error && <p className="alert alert-danger w-100 mb-0" role="alert">{error}</p>}
+                        <button className="btn btn-secondary" disabled={saving} onClick={onClose}>
                             Hủy
                         </button>
 
-                        <button className="btn btn-primary" onClick={submit}>
-                            Gửi người dùng
+                        <button className="btn btn-primary" disabled={saving} onClick={submit}>
+                            {saving ? "Đang tạo…" : "Tạo đơn hàng"}
                         </button>
                     </div>
 

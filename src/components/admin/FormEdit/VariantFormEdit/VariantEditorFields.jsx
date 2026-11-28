@@ -1,4 +1,4 @@
-import React from "react";
+import { useId } from "react";
 import VariantImage from "./VariantImage";
 import GenerateSKU from "../../../../utils/GenerateSKU";
 function toDatetimeLocal(value) {
@@ -22,7 +22,7 @@ function toDatetimeLocal(value) {
 }
 
 export default function VariantEditorFields({ variant, update }) {
-    console.log();
+    const id = useId();
 
     const updatePrice = (priceType, value) => {
         const prices = Array.isArray(variant.prices) ? [...variant.prices] : [];
@@ -56,8 +56,9 @@ export default function VariantEditorFields({ variant, update }) {
 
             {/* Tên biến thể */}
             <div className="col-md-6">
-                <label className="form-label fw-bold small">Tên biến thể *</label>
+                <label className="form-label fw-bold small" htmlFor={`${id}-name`}>Tên biến thể *</label>
                 <input
+                    id={`${id}-name`}
                     className="form-control"
                     value={variant.variantName || ""}
                     onChange={(e) => update({ variantName: e.target.value })}
@@ -66,9 +67,10 @@ export default function VariantEditorFields({ variant, update }) {
 
             {/* SKU */}
             <div className="col-md-8">
-                <label className="form-label fw-bold small">SKU</label>
+                <label className="form-label fw-bold small" htmlFor={`${id}-sku`}>SKU</label>
                 <div className="d-flex gap-2">
                     <input
+                        id={`${id}-sku`}
                         className="form-control"
                         value={variant.sku || ""}
                         onChange={(e) => update({ sku: e.target.value })}
@@ -98,14 +100,16 @@ export default function VariantEditorFields({ variant, update }) {
 
             {/* Base price */}
             <div className="col-12">
-                <label className="form-label fw-bold small">Giá bán *</label>
+                <label className="form-label fw-bold small" htmlFor={`${id}-price`}>Giá bán *</label>
                 <input
+                    id={`${id}-price`}
                     type="number"
+                    min={0}
                     className="form-control"
                     value={
-                        Number(variant?.prices?.find(p => p.priceType === "base")?.price) ?? ""
+                        variant.prices?.find(p => p.priceType === "base")?.price ?? ""
                     }
-                    onChange={(e) => updatePrice("base", Number(e.target.value))}
+                    onChange={(e) => updatePrice("base", e.target.value === "" ? "" : Number(e.target.value))}
                 />
 
             </div>
@@ -117,7 +121,7 @@ export default function VariantEditorFields({ variant, update }) {
                     type="number"
                     className="form-control"
                     value={
-                        Number(variant?.prices?.find(p => p.priceType === "promo")?.price) ?? ""
+                        variant.prices?.find(p => p.priceType === "promo")?.price ?? ""
                     }
                     onChange={(e) => updatePrice("promo", Number(e.target.value))}
                 />

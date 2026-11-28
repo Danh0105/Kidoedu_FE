@@ -1,0 +1,284 @@
+
+> zip_web_frontend@0.1.0 build
+> react-scripts build
+
+Creating an optimized production build...
+Compiled with warnings.
+
+[eslint] 
+src/components/admin/ActivityLogModal.jsx
+  Line 8:19:  'setLimit' is assigned a value but never used                                                                 no-unused-vars
+  Line 80:8:  React Hook useEffect has a missing dependency: 'fetchLogs'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/admin/Categories/Category.jsx
+  Line 154:13:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 179:15:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 188:15:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 217:9:   The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 256:13:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/FormCreate/index.jsx
+  Line 86:17:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/FormEdit/VariantFormEdit/SpecsGroupForm.jsx
+  Line 117:13:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 127:25:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 241:33:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 253:21:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/FormEdit/VariantFormEdit/VariantEditor.jsx
+  Line 33:21:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 55:17:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 63:17:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/FormEdit/VariantFormEdit/VariantEditorFields.jsx
+  Line 78:21:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/FormEdit/VariantFormEdit/VariantList.jsx
+  Line 53:33:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 56:33:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/FormEdit/VariantFormEdit/index.jsx
+  Line 87:17:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/admin/RichTextEditor.jsx
+  Line 34:6:  React Hook useEffect has missing dependencies: 'onChange' and 'value'. Either include them or remove the dependency array. If 'onChange' changes too often, find the parent component that defines it and wrap that definition in useCallback  react-hooks/exhaustive-deps
+  Line 51:6:  React Hook useEffect has a missing dependency: 'onChange'. Either include it or remove the dependency array. If 'onChange' changes too often, find the parent component that defines it and wrap that definition in useCallback                react-hooks/exhaustive-deps
+
+src/components/user/ChatbotWidget.jsx
+  Line 12:12:  'currentKey' is assigned a value but never used                                                              no-unused-vars
+  Line 24:8:   React Hook useEffect has a missing dependency: 'initChat'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/user/HomePage/ViewProducts.jsx
+  Line 21:11:  'scrollAmount' is assigned a value but never used  no-unused-vars
+
+src/components/user/LuckyWheel/LuckyWheel.jsx
+  Line 6:7:  'ITEM_FULL_WIDTH' is assigned a value but never used  no-unused-vars
+  Line 7:7:  'SPIN_DURATION' is assigned a value but never used    no-unused-vars
+  Line 8:7:  'ROLL_SIZE' is assigned a value but never used        no-unused-vars
+
+src/components/user/LuckyWheel/LuckyWheelStage.jsx
+  Line 8:7:  'PAGE_SIZE' is assigned a value but never used  no-unused-vars
+
+src/components/user/LuckyWheel/QrScanner.jsx
+  Line 38:8:  React Hook useEffect has a missing dependency: 'onResult'. Either include it or remove the dependency array. If 'onResult' changes too often, find the parent component that defines it and wrap that definition in useCallback  react-hooks/exhaustive-deps
+
+src/components/user/LuckyWheel/WinnerModal.jsx
+  Line 11:21:  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+  Line 12:21:  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+src/components/user/ModalBuy.jsx
+  Line 49:9:   The 'variants' logical expression could make the dependencies of useEffect Hook (at line 63) change on every render. To fix this, wrap the initialization of 'variants' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 106:6:  React Hook useMemo has a missing dependency: 'variants'. Either include it or remove the dependency array                                                                                          react-hooks/exhaustive-deps
+  Line 156:9:  'toggleAttr' is assigned a value but never used                                                                                                                                                    no-unused-vars
+
+src/components/user/ModalCart.jsx
+  Line 70:6:  React Hook useMemo has a missing dependency: 'variants'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/components/user/ModalInfo.jsx
+  Line 29:10:  'toast' is assigned a value but never used     no-unused-vars
+  Line 29:17:  'setToast' is assigned a value but never used  no-unused-vars
+
+src/components/user/ModalRental.jsx
+  Line 15:9:  The 'variants' logical expression could make the dependencies of useMemo Hook (at line 29) change on every render. To fix this, wrap the initialization of 'variants' in its own useMemo() Hook            react-hooks/exhaustive-deps
+  Line 16:9:  The 'activeVariant' logical expression could make the dependencies of useMemo Hook (at line 91) change on every render. To fix this, wrap the initialization of 'activeVariant' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 22:9:  'price' is assigned a value but never used                                                                                                                                                                 no-unused-vars
+  Line 66:6:  React Hook useEffect has a missing dependency: 'selectedVariant'. Either include it or remove the dependency array                                                                                         react-hooks/exhaustive-deps
+
+src/components/user/ProductInfoPanel.jsx
+  Line 33:9:    The 'variants' logical expression could make the dependencies of useEffect Hook (at line 40) change on every render. To fix this, wrap the initialization of 'variants' in its own useMemo() Hook                                                                                                                                                                  react-hooks/exhaustive-deps
+  Line 47:6:    React Hook useEffect has missing dependencies: 'onVariantChange' and 'selectedVariant'. Either include them or remove the dependency array. If 'onVariantChange' changes too often, find the parent component that defines it and wrap that definition in useCallback                                                                                              react-hooks/exhaustive-deps
+  Line 61:6:    React Hook useEffect has a missing dependency: 'onVariantsLoaded'. Either include it or remove the dependency array. If 'onVariantsLoaded' changes too often, find the parent component that defines it and wrap that definition in useCallback                                                                                                                    react-hooks/exhaustive-deps
+  Line 75:9:    'attrs' is assigned a value but never used                                                                                                                                                                                                                                                                                                                         no-unused-vars
+  Line 84:5:    'discountPercent' is assigned a value but never used                                                                                                                                                                                                                                                                                                               no-unused-vars
+  Line 121:9:   'fetchCountCart' is assigned a value but never used                                                                                                                                                                                                                                                                                                                no-unused-vars
+  Line 164:9:   'handleCopyLink' is assigned a value but never used                                                                                                                                                                                                                                                                                                                no-unused-vars
+  Line 173:9:   'handleNativeShare' is assigned a value but never used                                                                                                                                                                                                                                                                                                             no-unused-vars
+  Line 307:81:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/components/user/SidebarCategories.jsx
+  Line 45:17:  'setQuery' is assigned a value but never used  no-unused-vars
+
+src/components/user/category/Product.jsx
+  Line 27:11:  'desc' is assigned a value but never used                                                                                                                                                         no-unused-vars
+  Line 35:11:  The 'variants' logical expression could make the dependencies of useMemo Hook (at line 58) change on every render. To fix this, wrap the initialization of 'variants' in its own useMemo() Hook   react-hooks/exhaustive-deps
+  Line 35:11:  The 'variants' logical expression could make the dependencies of useMemo Hook (at line 102) change on every render. To fix this, wrap the initialization of 'variants' in its own useMemo() Hook  react-hooks/exhaustive-deps
+  Line 35:11:  The 'variants' logical expression could make the dependencies of useMemo Hook (at line 184) change on every render. To fix this, wrap the initialization of 'variants' in its own useMemo() Hook  react-hooks/exhaustive-deps
+
+src/hooks/LoadPage.jsx
+  Line 1:17:  'useEffect' is defined but never used  no-unused-vars
+  Line 1:28:  'useState' is defined but never used   no-unused-vars
+
+src/layouts/user/Header.jsx
+  Line 70:8:    React Hook useEffect has a missing dependency: 'fetchCountCart'. Either include it or remove the dependency array                                                                                                                                                                                                                                                  react-hooks/exhaustive-deps
+  Line 169:29:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 188:29:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 209:37:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 231:49:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/layouts/user/Layout.jsx
+  Line 8:10:  'bgImage' is assigned a value but never used  no-unused-vars
+
+src/pages/admin/Banner/HomeBanner.jsx
+  Line 125:8:   React Hook useEffect has a missing dependency: 'loadSliderBanners'. Either include it or remove the dependency array                                                                                                                                                                                                                                                      react-hooks/exhaustive-deps
+  Line 423:25:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 426:29:  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images                                                                                                                                                                                                                                                                 jsx-a11y/alt-text
+  Line 522:25:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 525:29:  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images                                                                                                                                                                                                                                                                 jsx-a11y/alt-text
+
+src/pages/admin/Banner/ProductBanner.jsx
+  Line 94:10:  'BannerBox' is defined but never used  no-unused-vars
+
+src/pages/admin/Order/CreateOrderModal.jsx
+  Line 6:7:  'API_BASE' is assigned a value but never used  no-unused-vars
+
+src/pages/admin/Order/OrderManagement.jsx
+  Line 44:19:  'setLimit' is assigned a value but never used                                                                   no-unused-vars
+  Line 114:8:  React Hook useEffect has a missing dependency: 'fetchOrders'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/admin/Product/FormEdit.jsx
+  Line 233:8:   React Hook useEffect has missing dependencies: 'onClosed' and 'resetForm'. Either include them or remove the dependency array. If 'onClosed' changes too often, find the parent component that defines it and wrap that definition in useCallback                                                                                                                         react-hooks/exhaustive-deps
+  Line 324:41:  The href attribute is required for an anchor to be keyboard accessible. Provide a valid, navigable address as the href value. If you cannot provide an href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/pages/admin/Product/ProductManagement.jsx
+  Line 26:19:  'setLimit' is assigned a value but never used          no-unused-vars
+  Line 31:27:  'setSelectedCatId' is assigned a value but never used  no-unused-vars
+  Line 34:18:  'setSort' is assigned a value but never used           no-unused-vars
+
+src/pages/admin/RolePermission/CreateUserTab.jsx
+  Line 6:12:  'loading' is assigned a value but never used                                                                          no-unused-vars
+  Line 52:8:  React Hook useEffect has a missing dependency: 'loadUsersAndRoles'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/admin/RolePermission/RolePermissionTab.jsx
+  Line 56:8:  React Hook useEffect has a missing dependency: 'loadData'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/user/Cart.jsx
+  Line 142:13:  'decoded' is assigned a value but never used  no-unused-vars
+  Line 196:19:  'userId' is assigned a value but never used   no-unused-vars
+
+src/pages/user/CheckinPage.jsx
+  Line 222:21:  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+src/pages/user/Checkout.jsx
+  Line 399:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 434:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 646:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 710:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/pages/user/CheckoutRental.jsx
+  Line 187:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 201:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 296:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 329:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/pages/user/CreateParticipantQR.jsx
+  Line 6:19:  'setEmail' is assigned a value but never used  no-unused-vars
+
+src/pages/user/FeaturedProducts.jsx
+  Line 57:6:    React Hook useEffect has a missing dependency: 'fetchFeaturedProducts'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 103:19:  Headings must have content and the content must be accessible by a screen reader                                          jsx-a11y/heading-has-content
+
+src/pages/user/Home.jsx
+  Line 198:11:  'buildImageUrl' is assigned a value but never used  no-unused-vars
+
+src/pages/user/Invoice.jsx
+  Line 21:9:  'shippingFee' is assigned a value but never used  no-unused-vars
+
+src/pages/user/Login.jsx
+  Line 15:11:   'BASENAME' is assigned a value but never used     no-unused-vars
+  Line 96:19:   'tooth' is assigned a value but never used        no-unused-vars
+  Line 97:19:   'tongue' is assigned a value but never used       no-unused-vars
+  Line 107:17:  'mouthStatus' is assigned a value but never used  no-unused-vars
+  Line 159:23:  'dFromC' is assigned a value but never used       no-unused-vars
+
+src/pages/user/LuckyWheel/RealtimeCheckinPage.jsx
+  Line 9:26:   'setVoiceEnabled' is assigned a value but never used  no-unused-vars
+  Line 11:11:  'isFirstLoad' is assigned a value but never used      no-unused-vars
+  Line 12:11:  'hideTimer' is assigned a value but never used        no-unused-vars
+
+src/pages/user/NewProducts.jsx
+  Line 54:6:    React Hook useEffect has a missing dependency: 'fetchNewProducts'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  Line 103:19:  Headings must have content and the content must be accessible by a screen reader                                     jsx-a11y/heading-has-content
+
+src/pages/user/Order.jsx
+  Line 16:13:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 38:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 43:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 48:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 53:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 58:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+  Line 63:15:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/pages/user/PaymentResult.jsx
+  Line 69:8:  React Hook useEffect has missing dependencies: 'navigate' and 'params'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/user/PoliciesandRegulations/Overview.jsx
+  Line 116:61:  The href attribute requires a valid value to be accessible. Provide a valid, navigable address as the href value. If you cannot provide a valid href, but still need the element to resemble a link, use a button and change it with appropriate styles. Learn more: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/blob/HEAD/docs/rules/anchor-is-valid.md  jsx-a11y/anchor-is-valid
+
+src/pages/user/ProductDetail.jsx
+  Line 338:37:  img elements must have an alt prop, either with meaningful text, or an empty string for decorative images  jsx-a11y/alt-text
+
+src/pages/user/Quotation.jsx
+  Line 11:11:  'setSelectedProducts' is assigned a value but never used                                                no-unused-vars
+  Line 62:6:   React Hook useEffect has a missing dependency: 'api'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+src/pages/user/Register.jsx
+  Line 59:19:   'tooth' is assigned a value but never used        no-unused-vars
+  Line 60:19:   'tongue' is assigned a value but never used       no-unused-vars
+  Line 70:17:   'mouthStatus' is assigned a value but never used  no-unused-vars
+  Line 122:23:  'dFromC' is assigned a value but never used       no-unused-vars
+
+src/pages/user/Rental.jsx
+  Line 58:19:  'setLimit' is assigned a value but never used  no-unused-vars
+
+src/pages/user/Store.jsx
+  Line 85:8:    React Hook useMemo has a missing dependency: 'searchParams'. Either include it or remove the dependency array                           react-hooks/exhaustive-deps
+  Line 86:9:    React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  Line 87:9:    React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  Line 88:9:    React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  Line 89:9:    React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  Line 90:9:    React Hook useMemo has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked  react-hooks/exhaustive-deps
+  Line 116:11:  'isDesktop' is assigned a value but never used                                                                                          no-unused-vars
+
+src/pages/user/VerifySuccess.jsx
+  Line 5:11:  'navigate' is assigned a value but never used  no-unused-vars
+
+src/pages/user/customerSupport/showReturnPolicyGuide.jsx
+  Line 31:11:  'steps' is assigned a value but never used  no-unused-vars
+
+src/routes/UserAppRoutes.jsx
+  Line 7:8:  'Home' is defined but never used  no-unused-vars
+
+src/utils/pickRibbonsFromStatus.js
+  Line 2:11:  'pickRibbonsFromStatus' is assigned a value but never used  no-unused-vars
+
+Search for the keywords to learn more about each warning.
+To ignore, add // eslint-disable-next-line to the line before.
+
+File sizes after gzip:
+
+  1.03 MB   build/static/js/main.0185b066.js
+  67.66 kB  build/static/css/main.ef7fb599.css
+  33.41 kB  build/static/js/239.a4e257fd.chunk.js
+  8.68 kB   build/static/js/82.bbdf79ad.chunk.js
+  1.79 kB   build/static/js/219.ed36bb2e.chunk.js
+  1 kB      build/static/js/103.1b1ac3eb.chunk.js
+  670 B     build/static/js/737.e96a4185.chunk.js
+  302 B     build/static/css/219.e3244d50.chunk.css
+
+The bundle size is significantly larger than recommended.
+Consider reducing it with code splitting: https://goo.gl/9VhYWB
+You can also analyze the project dependencies: https://goo.gl/LeUzfb
+
+The project was built assuming it is hosted at /.
+You can control this with the homepage field in your package.json.
+
+The .image-release.fbMSrQ/build folder is ready to be deployed.
+You may serve it with a static server:
+
+  serve -s .image-release.fbMSrQ/build
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+

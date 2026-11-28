@@ -3,8 +3,11 @@ import { fetchAllProductsApiForAdminInventerProduct } from "../../../services/Pr
 import { useDebounce } from "../../../hooks/useDebounce";
 import { useSearchParams } from "react-router-dom";
 import "./css/InventoryProduct.css";
+import { getInventoryStock, inventoryApi } from "../../../services/inventory";
 
 const PLACEHOLDER_IMG = "https://placehold.co/120x120?text=No+Image";
+const movementLabels = { IMPORT: "Nhập kho", EXPORT: "Xuất kho", TRANSFER: "Chuyển kho", ADJUSTMENT: "Điều chỉnh" };
+const movementDate = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 export default function ProductManagement() {
 
@@ -13,6 +16,7 @@ export default function ProductManagement() {
 
     const [searchParams] = useSearchParams();
     const catFromUrl = searchParams.get("cat");
+    const warehouseId = Number(searchParams.get("warehouseId")) || undefined;
 
     const [q, setQ] = useState("");
     const debouncedQ = useDebounce(q, 500);
@@ -29,6 +33,10 @@ export default function ProductManagement() {
 
     const [selectedVariant, setSelectedVariant] = useState(null);
     const [showModal, setShowModal] = useState(false);
+    const [history, setHistory] = useState(null);
+    const [historyError, setHistoryError] = useState(false);
+    const [historyVersion, setHistoryVersion] = useState(0);
+    const selectedVariantId = selectedVariant?.variantId;
 
     const fetchProducts = useCallback(async (signal) => {
 
@@ -63,7 +71,7 @@ export default function ProductManagement() {
             }
 
         } finally {
-            setLoading(false);
+            if (!signal?.aborted) setLoading(false);
         }
 
     }, [page, limit, debouncedQ, selectedCatId]);
@@ -78,6 +86,19 @@ export default function ProductManagement() {
 
     }, [fetchProducts]);
 
+    useEffect(() => {
+        if (!showModal || !selectedVariantId) return undefined;
+        const controller = new AbortController();
+        setHistory(null);
+        setHistoryError(false);
+        inventoryApi.history(selectedVariantId, warehouseId, controller.signal).then(({ data }) => {
+            if (!controller.signal.aborted) setHistory(data);
+        }).catch(() => {
+            if (!controller.signal.aborted) setHistoryError(true);
+        });
+        return () => controller.abort();
+    }, [showModal, selectedVariantId, warehouseId, historyVersion]);
+
 
 
     const toggleProduct = (index) => {
@@ -86,6 +107,8 @@ export default function ProductManagement() {
 
     const openStockModal = (variant) => {
         setSelectedVariant(variant);
+        setHistory(null);
+        setHistoryError(false);
         setShowModal(true);
     };
 
@@ -177,8 +200,8 @@ export default function ProductManagement() {
 
                         {products.map((p, index) => {
 
-                            const totalStock =
-                                p.variants?.reduce((sum, v) => sum + (v.stockQuantity || 0), 0) || 0;
+                            const variantStocks = (p.variants || []).map((variant) => getInventoryStock(variant, warehouseId));
+                            const totalStock = variantStocks.includes(null) ? null : variantStocks.reduce((sum, stock) => sum + stock, 0);
 
                             const thumb = p.image
                                 ? process.env.REACT_APP_API_URL + p.image
@@ -186,10 +209,11 @@ export default function ProductManagement() {
 
                             return (
 
-                                <div key={index} className="col-xl-3 col-lg-4 col-md-6">
+                                <div key={p.productId} className="col-xl-3 col-lg-4 col-md-6">
 
-                                    <div
-                                        className="card product-card shadow-sm"
+                                    <button type="button"
+                                        className="card product-card shadow-sm w-100"
+                                        aria-expanded={openProduct === index}
                                         onClick={() => toggleProduct(index)}
                                     >
 
@@ -216,21 +240,21 @@ export default function ProductManagement() {
                                                 </span>
 
                                                 <span
-                                                    className={`badge ${totalStock <= 0
+                                                    className={`badge ${totalStock === null ? "bg-secondary" : totalStock <= 0
                                                         ? "bg-danger"
                                                         : totalStock < 5
                                                             ? "bg-warning text-dark"
                                                             : "bg-success"
                                                         }`}
                                                 >
-                                                    <span className="text-white">Tồn: {totalStock}</span>
+                                                    Tồn: {totalStock ?? "—"}
                                                 </span>
 
                                             </div>
 
                                         </div>
 
-                                    </div>
+                                    </button>
 
 
 
@@ -257,10 +281,11 @@ export default function ProductManagement() {
 
                                                     </div>
 
-                                                    <span
-                                                        className={`badge ${v.stockQuantity <= 0
+                                                    <button type="button"
+                                                        aria-label={`Xem tồn kho ${v.variantName}`}
+                                                        className={`badge border-0 ${variantStocks[i] === null ? "bg-secondary" : variantStocks[i] <= 0
                                                             ? "bg-danger"
-                                                            : v.stockQuantity < 5
+                                                            : variantStocks[i] < 5
                                                                 ? "bg-warning text-dark"
                                                                 : "bg-success"
                                                             }`}
@@ -270,8 +295,8 @@ export default function ProductManagement() {
                                                             openStockModal(v);
                                                         }}
                                                     >
-                                                        {v.stockQuantity}
-                                                    </span>
+                                                        {variantStocks[i] ?? "—"}
+                                                    </button>
 
                                                 </div>
 
@@ -351,80 +376,43 @@ export default function ProductManagement() {
 
             {showModal && selectedVariant && (
 
-                <div className="modal fade show d-block">
+                <div className="modal fade show d-block bg-dark bg-opacity-50" role="dialog" aria-modal="true" aria-labelledby="inventory-history-title">
 
-                    <div className="modal-dialog modal-lg">
+                    <div className="modal-dialog modal-lg modal-dialog-scrollable">
 
                         <div className="modal-content">
 
                             <div className="modal-header">
 
-                                <h5 className="modal-title">
-                                    Lịch sử nhập kho - {selectedVariant.variantName}
+                                <h5 className="modal-title" id="inventory-history-title">
+                                    Lịch sử tồn kho · {selectedVariant.variantName}
                                 </h5>
 
                                 <button
                                     className="btn-close"
+                                    aria-label="Đóng lịch sử tồn kho"
                                     onClick={() => setShowModal(false)}
                                 />
 
                             </div>
 
                             <div className="modal-body">
-
-                                <table className="table table-bordered">
-
-                                    <thead>
-                                        <tr>
-                                            <th>Ngày</th>
-                                            <th>Loại</th>
-                                            <th>Số lượng</th>
-                                            <th>Giá</th>
-                                            <th>Tổng tiền</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-
-                                        {selectedVariant.imports?.map((imp, i) => (
-
-                                            <tr key={i}>
-
-                                                <td>
-                                                    {new Date(imp.createdAt).toLocaleDateString()}
-                                                </td>
-
-                                                <td>
-
-                                                    <span className={`badge ${imp.type === "import"
-                                                        ? "bg-success"
-                                                        : "bg-danger"
-                                                        }`}>
-                                                        {imp.type === "import"
-                                                            ? "Nhập kho"
-                                                            : "Xuất kho"}
-                                                    </span>
-
-                                                </td>
-
-                                                <td>{imp.quantity}</td>
-
-                                                <td>
-                                                    {Number(imp.unitCost).toLocaleString()} ₫
-                                                </td>
-
-                                                <td>
-                                                    {Number(imp.lineTotal).toLocaleString()} ₫
-                                                </td>
-
-                                            </tr>
-
-                                        ))}
-
-                                    </tbody>
-
-                                </table>
-
+                                {historyError ? <p className="alert alert-danger" role="alert">Không tải được lịch sử tồn kho.{" "}
+                                    <button className="btn btn-link p-0" onClick={() => setHistoryVersion((value) => value + 1)}>Thử lại</button></p>
+                                    : history === null ? <p role="status">Đang tải lịch sử…</p>
+                                        : history.length === 0 ? <p className="text-muted">Chưa có biến động tồn kho.</p>
+                                            : <div className="table-responsive"><table className="table table-bordered">
+                                                <thead><tr><th>Thời gian</th>{!warehouseId && <th>Kho</th>}<th>Loại</th><th>Số lượng</th><th>Tồn trước</th><th>Tồn sau</th></tr></thead>
+                                                <tbody>{history.map((movement) => (
+                                                    <tr key={movement.transactionId}>
+                                                        <td className="text-nowrap">{movementDate.format(new Date(movement.createdAt))}</td>
+                                                        {!warehouseId && <td>#{movement.warehouseId}</td>}
+                                                        <td>{movementLabels[movement.transactionType] || movement.transactionType}</td>
+                                                        <td>{movement.quantity > 0 ? "+" : ""}{movement.quantity}</td>
+                                                        <td>{movement.stockBefore}</td><td>{movement.stockAfter}</td>
+                                                    </tr>
+                                                ))}</tbody>
+                                            </table></div>}
                             </div>
 
                         </div>

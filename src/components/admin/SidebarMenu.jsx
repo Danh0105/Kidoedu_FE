@@ -1,158 +1,73 @@
-import React, { useState } from 'react';
-import MenuItem from '../../components/admin/MenuItem';
-import { NavLink } from 'react-router-dom';
-import { hasPermission } from "../../utils/permission";
+import { Link, useLocation } from 'react-router-dom';
+import { hasPermission } from '../../utils/permission';
 
-const SidebarMenu = () => {
-    const [openIndex, setOpenIndex] = useState(null);
+const sections = [
+    {
+        label: 'Phân tích',
+        items: [
+            { path: 'dashboard', icon: 'grid-1x2', label: 'Tổng quan' },
+            { path: 'reports', icon: 'bar-chart-line', label: 'Báo cáo', permission: 'report.read' },
+        ],
+    },
+    {
+        label: 'Vận hành',
+        items: [
+            { path: 'orders', icon: 'receipt', label: 'Đơn hàng', permission: 'order.read' },
+            { path: 'products', icon: 'boxes', label: 'Sản phẩm', permission: 'product.read' },
+            { path: 'ware-house', icon: 'box-seam', label: 'Kho hàng', permission: 'inventory.read',
+                related: ['/admin/inventory', '/admin/inventory-receipts'] },
+            { path: 'payments', icon: 'credit-card', label: 'Thanh toán', permission: 'shipping.payment.read' },
+            { path: 'shipping', icon: 'truck', label: 'Vận chuyển', permission: 'shipping.payment.read' },
+        ],
+    },
+    {
+        label: 'Tiếp thị',
+        items: [
+            { path: 'coupons', icon: 'ticket-perforated', label: 'Phiếu giảm giá', permission: 'product.create' },
+            { path: 'banners', icon: 'images', label: 'Banner', permission: 'banner.read' },
+            { path: 'chatbotscripts', icon: 'chat-dots', label: 'Kịch bản chatbot', permission: 'chatbot.create' },
+        ],
+    },
+    {
+        label: 'Hệ thống',
+        items: [
+            { path: 'users', icon: 'people', label: 'Người dùng', permission: 'user.read' },
+            { path: 'settings', icon: 'gear', label: 'Cài đặt', permission: 'system.read' },
+        ],
+    },
+];
 
-    const handleToggle = (index) => {
-        setOpenIndex(openIndex === index ? null : index);
-    };
+export default function SidebarMenu({ onNavigate }) {
+    const { pathname } = useLocation();
+    const currentPath = pathname.replace(/\/+$/, '');
 
     return (
-        <ul className="nav sidebar-menu flex-column" role="navigation" id="sidebar-navigation">
+        <nav className="kido-nav" aria-label="Điều hướng quản trị">
+            {sections.map(({ label, items }) => {
+                const visibleItems = items.filter(({ permission }) => !permission || hasPermission([permission]));
+                if (!visibleItems.length) return null;
 
-
-            {/* Dashboard – ai login cũng thấy */}
-            <MenuItem
-                to="/admin/dashboard"
-                icon="nav-icon bi bi-speedometer"
-                label="Dashboard"
-                isOpen={openIndex === 0}
-                onClick={() => handleToggle(0)}
-            />
-
-            {/* Quản lý sản phẩm */}
-            {hasPermission([
-                "product.read",
-            ]) && (
-                    <MenuItem
-                        to="/admin/products"
-                        icon="nav-icon bi  bi-boxes"
-                        label="Quản lý sản phẩm"
-                        isOpen={openIndex === 1}
-                        onClick={() => handleToggle(1)}
-                    />
-                )}
-
-            {/* Quản lý đơn hàng */}
-            {hasPermission([
-                "order.read",
-            ]) && (
-                    <MenuItem
-                        to="/admin/orders"
-                        icon="nav-icon bi bi-receipt-cutoff"
-                        label="Quản lý đơn hàng"
-                        isOpen={openIndex === 2}
-                        onClick={() => handleToggle(2)}
-                    />
-                )}
-
-            {/* Quản lý kho */}
-            {hasPermission(["inventory.read"]) && (
-                <MenuItem
-                    to="/admin/ware-house"
-                    icon="nav-icon bi bi-box-seam"
-                    label="Quản lý kho"
-                    isOpen={openIndex === 3}
-                    onClick={() => handleToggle(3)}
-                />
-            )}
-
-            {/* Banner */}
-            {hasPermission(["banner.read"]) && (
-                <MenuItem
-                    to="/admin/banners"
-                    icon="nav-icon bi bi-images"
-                    label="Quản lý banner"
-                    isOpen={openIndex === 4}
-                    onClick={() => handleToggle(4)}
-                />
-            )}
-
-            {/* Chatbot */}
-            {hasPermission(["chatbot.create"]) && (
-                <MenuItem
-                    to="/admin/chatbotscripts"
-                    icon="nav-icon bi bi-robot"
-                    label="Kịch bản Chatbot"
-                    isOpen={openIndex === 10}
-                    onClick={() => handleToggle(10)}
-                />
-            )}
-
-            {/* Người dùng */}
-            {hasPermission([
-                "user.read",
-
-            ]) && (
-                    <MenuItem
-                        to="/admin/users"
-                        icon="bi-palette"
-                        label="Quản lý người dùng"
-                        isOpen={openIndex === 5}
-                        onClick={() => handleToggle(5)}
-                    />
-                )}
-
-            {/* Phiếu giảm giá */}
-            {hasPermission(["product.create"]) && (
-                <MenuItem
-                    to="/admin/coupons"
-                    icon="nav-icon bi bi-ticket-perforated-fill"
-                    label="Quản lý phiếu giảm giá"
-                    isOpen={openIndex === 6}
-                    onClick={() => handleToggle(6)}
-                />
-            )}
-
-            {/* Báo cáo */}
-            {hasPermission(["report.read"]) && (
-                <MenuItem
-                    to="/admin/reports"
-                    icon="nav-icon bi bi-bar-chart-fill"
-                    label="Thống kê & báo cáo"
-                    isOpen={openIndex === 7}
-                    onClick={() => handleToggle(7)}
-                />
-            )}
-
-            {/* Thanh toán & vận chuyển */}
-            {hasPermission(["shipping.payment.read"]) && (
-                <MenuItem
-                    icon="nav-icon bi bi-truck"
-                    label="Thanh toán & vận chuyển"
-                    isOpen={openIndex === 8}
-                    onClick={() => handleToggle(8)}
-                >
-                    <li className="nav-item">
-                        <NavLink to="/admin/payments" className="nav-link mx-2">
-                            Phương thức thanh toán
-                        </NavLink>
-                    </li>
-                    <li className="nav-item">
-                        <NavLink to="/admin/shipping" className="nav-link mx-2">
-                            Phí vận chuyển, khu vực hỗ trợ
-                        </NavLink>
-                    </li>
-                </MenuItem>
-            )}
-
-            {/* Quản trị hệ thống */}
-            {hasPermission(["system.read"]) && (
-                <MenuItem
-                    to="/admin/settings"
-                    icon="nav-icon bi bi-gear-fill"
-                    label="Quản trị hệ thống"
-                    isOpen={openIndex === 9}
-                    onClick={() => handleToggle(9)}
-                />
-            )}
-
-        </ul>
-
+                return (
+                    <div className="kido-nav-group" key={label}>
+                        <p>{label}</p>
+                        <ul>
+                            {visibleItems.map(({ path, label: name, icon, related = [] }) => {
+                                const to = `/admin/${path}`;
+                                const active = currentPath === to || related.includes(currentPath);
+                                return (
+                                    <li key={path}>
+                                        <Link to={to} onClick={onNavigate} className="kido-nav-link"
+                                            aria-current={active ? (currentPath === to ? 'page' : 'location') : undefined}>
+                                            <i className={`bi bi-${icon}`} aria-hidden="true" />
+                                            <span>{name}</span>
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                );
+            })}
+        </nav>
     );
-};
-
-export default SidebarMenu;
+}

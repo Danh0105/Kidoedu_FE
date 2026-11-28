@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 
-export default function PromotionForm({ open, initial, onClose, onSubmit }) {
-    console.log(initial)
+const localDateTime = (value) => {
+    const date = new Date(value);
+    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+    return date.toISOString().slice(0, 16);
+};
+
+export default function PromotionForm({ open, initial, onClose, onSubmit, pending, error }) {
+    const [validation, setValidation] = useState('');
     const [form, setForm] = useState({
         name: '',
         discountType: 'percentage',
@@ -13,19 +19,20 @@ export default function PromotionForm({ open, initial, onClose, onSubmit }) {
 
 
     useEffect(() => {
+        setValidation('');
         if (initial) {
             setForm({
                 name: initial.name ?? '',
                 description: initial.description ?? '',
                 discountType: initial.discountType ?? 'percentage',
-                discountValue: Number(initial.discountValue) ?? 0,
+                discountValue: Number(initial.discountValue ?? 0),
 
                 // 🔥 FIX Ở ĐÂY
                 startDate: initial.startDate
-                    ? new Date(initial.startDate).toISOString().slice(0, 16)
+                    ? localDateTime(initial.startDate)
                     : '',
                 endDate: initial.endDate
-                    ? new Date(initial.endDate).toISOString().slice(0, 16)
+                    ? localDateTime(initial.endDate)
                     : '',
 
                 isActive: initial.isActive ?? true,
@@ -52,24 +59,30 @@ export default function PromotionForm({ open, initial, onClose, onSubmit }) {
     };
 
     const handleSubmit = () => {
+        setValidation('');
+        if (!form.name.trim()) return setValidation('Hãy nhập tên khuyến mãi.');
+        const discountValue = Number(form.discountValue);
+        if (!Number.isFinite(discountValue) || discountValue <= 0 || (form.discountType === 'percentage' && discountValue > 100)) {
+            return setValidation('Nhập giá trị giảm hợp lệ. Mức giảm theo phần trăm nằm trong khoảng trên 0 đến 100%.');
+        }
         if (!form.startDate || !form.endDate) {
-            alert('Vui lòng chọn đầy đủ ngày bắt đầu và kết thúc');
+            setValidation('Vui lòng chọn đầy đủ ngày bắt đầu và kết thúc.');
             return;
         }
 
         const start = new Date(form.startDate);
         const end = new Date(form.endDate);
 
-        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-            alert('Ngày không hợp lệ');
+        if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) {
+            setValidation('Ngày kết thúc phải sau ngày bắt đầu.');
             return;
         }
 
         onSubmit({
-            name: form.name,
+            name: form.name.trim(),
             description: form.description,
             discountType: form.discountType,
-            discountValue: Number(form.discountValue),
+            discountValue,
             startDate: start.toISOString(),
             endDate: end.toISOString(),
             isActive: form.isActive,
@@ -78,10 +91,11 @@ export default function PromotionForm({ open, initial, onClose, onSubmit }) {
 
 
     return (
-        <div className="modal d-block bg-dark bg-opacity-50">
+        <div className="modal d-block bg-dark bg-opacity-50" role="dialog" aria-modal="true" aria-label="Khuyến mãi">
             <div className="modal-dialog">
                 <div className="modal-content p-3">
-                    <h5>{initial ? 'Sửa' : 'Tạo'} khuyến mãi</h5>
+                    <h5>{initial?.id ? 'Sửa' : 'Tạo'} khuyến mãi</h5>
+                    {(validation || error) && <p className="alert alert-danger" role="alert">{validation || error}</p>}
 
                     {/* Tên */}
                     <input
@@ -151,7 +165,7 @@ export default function PromotionForm({ open, initial, onClose, onSubmit }) {
                         <button className="btn btn-secondary me-2" onClick={onClose}>
                             Hủy
                         </button>
-                        <button className="btn btn-primary" onClick={handleSubmit}>
+                        <button className="btn btn-primary" disabled={pending} onClick={handleSubmit}>
                             Lưu
                         </button>
                     </div>

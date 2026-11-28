@@ -1,8 +1,8 @@
-import React from "react";
+import { useId } from "react";
 
 export default function InventoryViewModal({ show, onClose, data }) {
+    const titleId = useId();
     if (!show || !data) return null;
-    console.log("InventoryModal show:", data);
     const formatMoney = (value) =>
         Number(value || 0).toLocaleString("vi-VN");
 
@@ -19,19 +19,23 @@ export default function InventoryViewModal({ show, onClose, data }) {
     return (
         <div
             className="modal fade show"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
             style={{ display: "block", backgroundColor: "rgba(0,0,0,0.5)" }}
         >
-            <div className="modal-dialog modal-lg modal-dialog-centered">
+            <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                 <div className="modal-content">
 
                     {/* HEADER */}
                     <div className="modal-header">
-                        <h5 className="modal-title">
+                        <h5 className="modal-title" id={titleId}>
                             Chi tiết phiếu: {data.receiptCode}
                         </h5>
                         <button
                             type="button"
                             className="btn-close"
+                            aria-label="Đóng chi tiết phiếu"
                             onClick={onClose}
                         />
                     </div>
@@ -42,13 +46,13 @@ export default function InventoryViewModal({ show, onClose, data }) {
                         {/* Thông tin chung */}
                         <div className="mb-2">
                             <strong>Ngày:</strong>{" "}
-                            {formatDate(data.createdAt || data.receiptDate)}
+                            {formatDate(data.receiptDate || data.createdAt)}
                         </div>
 
-                        <div className="mb-2">
+                        {!data.quantityOnly && <div className="mb-2">
                             <strong>Nhà cung cấp:</strong>{" "}
                             {data.supplier?.supplierName || "Kho nội bộ"}
-                        </div>
+                        </div>}
 
                         {data.type && (
                             <div className="mb-2">
@@ -83,8 +87,8 @@ export default function InventoryViewModal({ show, onClose, data }) {
                                     <tr>
                                         <th>Sản phẩm</th>
                                         <th className="text-center">Số lượng</th>
-                                        <th className="text-end">Đơn giá</th>
-                                        <th className="text-end">Thành tiền</th>
+                                        {!data.quantityOnly && <><th className="text-end">Đơn giá</th>
+                                        <th className="text-end">Thành tiền</th></>}
                                     </tr>
                                 </thead>
 
@@ -94,12 +98,12 @@ export default function InventoryViewModal({ show, onClose, data }) {
                                             <tr key={index}>
                                                 <td>
                                                     {it.variant?.product?.productName}{" "}
-                                                    {it.variant?.variantName}
+                                                    {it.variant?.variantName || it.itemName || `Biến thể #${it.variantId ?? '—'}`}
                                                 </td>
                                                 <td className="text-center">
                                                     {it.quantity}
                                                 </td>
-                                                <td className="text-end">
+                                                {!data.quantityOnly && <><td className="text-end">
                                                     {formatMoney(it.unitCost)} đ
                                                 </td>
                                                 <td className="text-end">
@@ -108,12 +112,12 @@ export default function InventoryViewModal({ show, onClose, data }) {
                                                         Number(it.quantity || 0)
                                                     )}{" "}
                                                     đ
-                                                </td>
+                                                </td></>}
                                             </tr>
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan={4} className="text-center">
+                                            <td colSpan={data.quantityOnly ? 2 : 4} className="text-center">
                                                 Không có sản phẩm
                                             </td>
                                         </tr>
@@ -122,10 +126,10 @@ export default function InventoryViewModal({ show, onClose, data }) {
                             </table>
                         </div>
 
-                        <div className="text-end mt-3 fs-5">
+                        {!data.quantityOnly && <div className="text-end mt-3 fs-5">
                             <strong>Tổng tiền:</strong>{" "}
                             {formatMoney(total || data.totalAmount)} đ
-                        </div>
+                        </div>}
                     </div>
 
                     {/* FOOTER */}

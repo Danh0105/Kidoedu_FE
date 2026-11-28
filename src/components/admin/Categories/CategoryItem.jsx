@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useId } from "react";
 
 function CategoryItem({ category, onDelete, onSelect, onEdit }) {
+  const id = useId();
   const [editing, setEditing] = React.useState(false);
   const [editName, setEditName] = React.useState(category.categoryName);
   const [childEditing, setChildEditing] = React.useState(null); // id đang sửa
@@ -19,6 +20,7 @@ function CategoryItem({ category, onDelete, onSelect, onEdit }) {
             <div className="d-flex align-items-center gap-2">
               {/* Nút sửa */}
               <button
+                type="button"
                 className="btn btn-sm btn-outline-primary py-0"
                 onClick={() => {
                   setEditName(category.categoryName);
@@ -55,6 +57,7 @@ function CategoryItem({ category, onDelete, onSelect, onEdit }) {
 
             {/* Lưu */}
             <button
+              type="button"
               className="btn btn-sm btn-primary py-0"
               onClick={() => {
                 setEditing(false);
@@ -66,6 +69,7 @@ function CategoryItem({ category, onDelete, onSelect, onEdit }) {
 
             {/* Hủy */}
             <button
+              type="button"
               className="btn btn-sm btn-light py-0"
               onClick={() => setEditing(false)}
             >
@@ -98,12 +102,12 @@ function CategoryItem({ category, onDelete, onSelect, onEdit }) {
                           type="radio"
                           name="category-radio"
                           value={childId}
-                          id={`cat-${childId}`}
+                          id={`${id}-cat-${childId}`}
                           onChange={() => onSelect(childId)}
                         />
                         <label
                           className="form-check-label mb-0 text-truncate"
-                          htmlFor={`cat-${childId}`}
+                          htmlFor={`${id}-cat-${childId}`}
                           title={child.categoryName}
                           style={{ maxWidth: 240 }}
                         >
@@ -114,6 +118,7 @@ function CategoryItem({ category, onDelete, onSelect, onEdit }) {
                       <div className="d-flex align-items-center gap-2">
                         {/* Nút sửa */}
                         <button
+                          type="button"
                           className="btn btn-sm btn-outline-primary py-0"
                           onClick={() => {
                             setChildEditName(child.categoryName);

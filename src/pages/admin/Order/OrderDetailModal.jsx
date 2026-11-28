@@ -1,36 +1,32 @@
-import React, { useEffect } from 'react'
-
 export default function OrderDetailModal({ show, onClose, order }) {
-    useEffect(() => {
-        console.log("Order detail modal updated:", order);
-    }, [order]);
     if (!show || !order) return null;
+    const business = order.user?.business;
 
     return (
-        <div className="modal fade show d-block" tabIndex="-1">
-            <div className="modal-dialog modal-lg">
+        <div className="modal fade show d-block bg-dark bg-opacity-50" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" tabIndex="-1">
+            <div className="modal-dialog modal-lg modal-dialog-scrollable">
                 <div className="modal-content">
 
                     <div className="modal-header">
-                        <h5 className="modal-title">
+                        <h5 className="modal-title" id="order-detail-title">
                             Chi tiết đơn hàng {`DH${String(order.orderId).padStart(4, "0")}`}
                         </h5>
-                        <button className="btn-close" onClick={onClose}></button>
+                        <button className="btn-close" aria-label="Đóng chi tiết đơn" onClick={onClose}></button>
                     </div>
 
                     <div className="modal-body">
 
                         {/* Thông tin khách */}
                         <h6 className="fw-bold mb-2">Thông tin khách hàng</h6>
-                        <p className="mb-1"><strong>Họ tên:</strong> {order.shippingAddress?.fullName}</p>
+                        <p className="mb-1"><strong>Họ tên:</strong> {order.shippingAddress?.fullName || order.user?.username || "Khách lẻ"}</p>
                         <p className="mb-3"><strong>SĐT:</strong> {order.shippingAddress?.phoneNumber}</p>
                         <p className="mb-3"><strong>Địa chỉ:</strong> {order.shippingAddress?.street} {order.shippingAddress?.ward} {order.shippingAddress?.district} {order.shippingAddress?.city}</p>
                         <p className="mb-3">{order?.companyName}</p>
-                        {order?.user.business?.businessEmail ? (<p className="mb-3"><strong>Email công ty:</strong> {order.user.business.businessEmail}</p>) : (<p className="mb-3"><strong>Email:</strong> {order.user.email}</p>)}
-                        {order?.user.business?.taxId ? (<p className="mb-3"><strong>MST:</strong> {order.user.business.taxId}</p>) : null}
+                        {business?.businessEmail ? (<p className="mb-3"><strong>Email công ty:</strong> {business.businessEmail}</p>) : (<p className="mb-3"><strong>Email:</strong> {order.user?.email || "—"}</p>)}
+                        {business?.taxId && <p className="mb-3"><strong>MST:</strong> {business.taxId}</p>}
                         {/* Sản phẩm */}
                         <h6 className="fw-bold mt-3">Danh sách sản phẩm</h6>
-                        <table className="table">
+                        <div className="table-responsive"><table className="table">
                             <thead>
                                 <tr>
                                     <th>Sản phẩm</th>
@@ -41,7 +37,7 @@ export default function OrderDetailModal({ show, onClose, order }) {
                             </thead>
                             <tbody>
                                 {order.items?.map((item) => (
-                                    <tr key={item.itemId}>
+                                    <tr key={item.orderItemId ?? item.itemId}>
                                         <td>{item.productName} {item.variantName}</td>
                                         <td className="text-center">{item.quantity}</td>
                                         <td className="text-end">
@@ -53,7 +49,7 @@ export default function OrderDetailModal({ show, onClose, order }) {
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </table></div>
 
                         {/* Tổng tiền */}
                         <h5 className="text-end fw-bold">

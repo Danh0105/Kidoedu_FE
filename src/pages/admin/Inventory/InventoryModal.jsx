@@ -1,586 +1,188 @@
-import React, { useState, useEffect, useMemo } from "react";
-import axios from "axios";
-import Select from "react-select";
-import SupplierCreateModal from "./SupplierCreateModal";
-import VariantPriceModal from "./VariantPriceModal";
-import { inventoryApi } from "../../../services/inventory";
+import { useEffect, useId, useRef, useState } from 'react';
+import AsyncSelect from 'react-select/async';
+import SupplierCreateModal from './SupplierCreateModal';
+import { getInventoryStock, inventoryApi } from '../../../services/inventory';
 
-const API_BASE = process.env.REACT_APP_API_URL;
+const newRow = () => ({ product: null, variantId: '', quantity: '1', unitCost: '' });
+const messageFor = (error, fallback) => {
+    const message = error.response?.data?.message;
+    return Array.isArray(message) ? message.join('. ') : message || fallback;
+};
 
-export default function InventoryModal({ show, onClose, data, onSaved }) {
-
-    const [type, setType] = useState("import");
-    const [date, setDate] = useState("");
-    const [note, setNote] = useState("");
-    const [items, setItems] = useState([]);
-    const [supplierId, setSupplierId] = useState(null);
-
-    const [suppliersData, setSuppliersData] = useState([]);
-    const [productsData, setProductsData] = useState([]);
-
-    const [showSupplierModal, setShowSupplierModal] = useState(false);
-
-    const [warehouseId, setWarehouseId] = useState(null);
-    const [warehouses, setWarehouses] = useState([]);
-    const [showPriceModal, setShowPriceModal] = useState(false);
-    const [priceList, setPriceList] = useState([]);
-    const [currentRowIndex, setCurrentRowIndex] = useState(null);
-    /* ================= LOAD DATA ================= */
-    const fetchData = async () => {
-        try {
-            const [supplierRes, productRes, warehouseRes] = await Promise.all([
-                inventoryApi.getSuppliers(),
-                inventoryApi.getProducts(),
-                inventoryApi.getWarehouses(),
-            ]);
-
-            setSuppliersData(supplierRes.data || []);
-            setProductsData(productRes.data?.data || []);
-            setWarehouses(warehouseRes.data || []);
-        } catch (err) {
-            console.error("Load data error:", err);
-        }
-    };
-    useEffect(() => {
-
-        fetchData();
-
-    }, [show]);
-
-    /* ================= INIT FORM ================= */
+export default function InventoryModal({ warehouseId: initialWarehouse, kind, warehouses, onClose, onSaved }) {
+    const titleId = useId();
+    const [warehouseId, setWarehouseId] = useState(initialWarehouse || '');
+    const [supplierId, setSupplierId] = useState('');
+    const [suppliers, setSuppliers] = useState([]);
+    const [supplierVersion, setSupplierVersion] = useState(0);
+    const [supplierError, setSupplierError] = useState('');
+    const [showSupplier, setShowSupplier] = useState(false);
+    const [note, setNote] = useState('');
+    const [lines, setLines] = useState([{ ...newRow(), id: 1 }]);
+    const nextId = useRef(2);
+    const saving = useRef(false);
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const issue = kind === 'issue';
+    const total = lines.reduce((sum, line) => sum + Number(line.quantity) * Number(line.unitCost), 0);
 
     useEffect(() => {
+        if (issue) return undefined;
+        const controller = new AbortController();
+        setSupplierError('');
+        inventoryApi.getSuppliers(controller.signal).then(({ data }) => {
+            setSuppliers(Array.isArray(data) ? data : data?.data ?? []);
+        }).catch(() => {
+            if (!controller.signal.aborted) setSupplierError('Không tải được nhà cung cấp.');
+        });
+        return () => controller.abort();
+    }, [issue, supplierVersion]);
 
-        if (!show) return;
-
-        if (!data) {
-            setType("import");
-            setDate(new Date().toISOString().split("T")[0]);
-            setNote("");
-            setSupplierId(null);
-            setWarehouseId(null);   // thêm
-            setItems([]);
-            return;
-        }
-
-        setType(data.type || "import");
-
-        setDate(
-            (data.receiptDate || data.createdAt || "")
-                .toString()
-                .split("T")[0]
-        );
-
-        setNote(data.note || "");
-
-        setSupplierId(data.supplier?.supplierId || data.supplierId || null);
-
-        setItems(
-            (data.items || []).map(i => ({
-                productId: i.variant?.product?.productId || "",
-                variantId: i.variantId || "",
-                quantity: Number(i.quantity || 1),
-                unitCost: Number(i.unitCost || 0)
-            }))
-        );
-
-    }, [data, show]);
-
-    /* ================= OPTIONS ================= */
-
-    const productOptions = useMemo(() => {
-        return productsData.map((p, index) => ({
-            value: index,
-            label: p.productName
-        }));
-    }, [productsData]);
-
-    /* ================= TOTAL ================= */
-
-    const totalAmount = items.reduce(
-        (sum, it) => sum + (Number(it.quantity) * Number(it.unitCost)),
-        0
-    );
-
-    /* ================= ITEM ACTIONS ================= */
-
-    const addRow = () => {
-        setItems(prev => [
-            ...prev,
-            { productId: null, variantId: "", quantity: 1, unitCost: 0 }
-        ]);
-    };
-
-    const removeRow = (index) => {
-
-        setItems(prev => prev.filter((_, i) => i !== index));
-
-    };
-
-    const updateRow = (index, field, value) => {
-
-        setItems(prev =>
-            prev.map((row, i) =>
-                i === index ? { ...row, [field]: value } : row
-            )
-        );
-
-    };
-
-    /* ================= SAVE ================= */
-
-    const save = async () => {
-
-        if (!date) return alert("Vui lòng chọn ngày!");
-        if (type === "import" && !supplierId)
-            return alert("Vui lòng chọn nhà cung cấp!");
-        if (!warehouseId)
-            return alert("Vui lòng chọn kho!");
-        if (!items.length)
-            return alert("Vui lòng thêm ít nhất 1 sản phẩm!");
-
-        for (const it of items) {
-
-            if (!it.variantId)
-                return alert("Có dòng chưa chọn biến thể!");
-
-            if (Number(it.quantity) <= 0)
-                return alert("Số lượng phải > 0!");
-
-            if (type === "import" && Number(it.unitCost) <= 0)
-                return alert("Giá nhập phải > 0!");
-
-        }
-
-        const payload = {
-            type,
-            date,
-            note,
-
-            warehouseId: Number(warehouseId),   // thêm
-
-            supplierId: type === "import"
-                ? Number(supplierId)
-                : null,
-
-            items: items.map(it => ({
-                variantId: Number(it.variantId),
-                quantity: Number(it.quantity),
-                unitCost: type === "import"
-                    ? Number(it.unitCost)
-                    : totalAmount
-            }))
-        };
-        console.log("Payload:", payload);
+    const findProducts = async (input) => {
         try {
-
-            if (data) {
-
-                await axios.patch(
-                    `${API_BASE}/inventory/${data.receiptId}`,
-                    payload
-                );
-
-            } else {
-
-                await axios.post(
-                    `${API_BASE}/inventory`,
-                    payload
-                );
-
-            }
-
-            onSaved?.();
-            onClose?.();
-
-        } catch (err) {
-
-            alert(
-                err?.response?.data?.message ||
-                "Không thể lưu phiếu!"
-            );
-
+            const { data } = await inventoryApi.getProducts(input.trim());
+            return (data?.data ?? []).map((product) => ({
+                value: product.productId, label: product.productName, variants: product.variants ?? [],
+            }));
+        } catch {
+            setError('Không tải được sản phẩm. Hãy thử tìm lại.');
+            return [];
         }
-
     };
 
-    if (!show) return null;
+    const changeLine = (id, patch) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...patch } : line));
+
+    const save = async (event) => {
+        event.preventDefault();
+        if (saving.current) return;
+        setError('');
+        if (!warehouseId) return setError('Hãy chọn kho.');
+        if (lines.some((line) => !line.variantId || !Number.isInteger(Number(line.quantity)) || Number(line.quantity) <= 0)) {
+            return setError('Hãy chọn biến thể và nhập số lượng nguyên lớn hơn 0 cho từng dòng.');
+        }
+        if (!issue && lines.some((line) => line.unitCost === '' || !Number.isFinite(Number(line.unitCost)) || Number(line.unitCost) < 0)) {
+            return setError('Hãy nhập đơn giá từ 0 trở lên cho từng dòng.');
+        }
+        saving.current = true;
+        setPending(true);
+        try {
+            await inventoryApi.create(kind, {
+                warehouseId: Number(warehouseId),
+                ...(!issue && supplierId ? { supplierId: Number(supplierId) } : {}),
+                ...(note.trim() ? { note: note.trim() } : {}),
+                items: lines.map((line) => ({
+                    variantId: Number(line.variantId), quantity: Number(line.quantity),
+                    ...(!issue ? { unitCost: Number(line.unitCost) } : {}),
+                })),
+            });
+            onSaved();
+        } catch (requestError) {
+            setError(messageFor(requestError, 'Không thể lưu phiếu. Vui lòng thử lại.'));
+        } finally {
+            saving.current = false;
+            setPending(false);
+        }
+    };
 
     return (
-
         <>
-
-            <div className="modal fade show"
-                style={{ display: "block", background: "rgba(0,0,0,0.4)" }}>
-
-                <div className="modal-dialog modal-lg">
-
-                    <div className="modal-content">
-
-                        {/* HEADER */}
-
+            <div className="modal d-block" role="dialog" aria-modal="true" aria-labelledby={titleId}
+                style={{ backgroundColor: 'rgb(0 0 0 / 45%)' }}>
+                <div className="modal-dialog modal-lg modal-dialog-scrollable">
+                    <form className="modal-content" onSubmit={save}>
                         <div className="modal-header">
-
-                            <h5 className="modal-title">
-                                {data ? "Cập nhật phiếu" : "Tạo phiếu mới"}
-                            </h5>
-
-                            <button className="btn-close" onClick={onClose} />
-
+                            <h2 className="modal-title fs-5" id={titleId}>{issue ? 'Tạo phiếu xuất kho' : 'Tạo phiếu nhập kho'}</h2>
+                            <button type="button" className="btn-close" aria-label="Đóng" disabled={pending} onClick={onClose} />
                         </div>
-
-                        {/* BODY */}
-
                         <div className="modal-body">
-
-                            {/* TYPE */}
-
-                            <div className="mb-3">
-
-                                <label className="form-label">
-                                    Loại phiếu
-                                </label>
-
-                                <select
-                                    className="form-select"
-                                    value={type}
-                                    onChange={(e) => setType(e.target.value)}
-                                >
-                                    <option value="import">Nhập kho</option>
-                                    <option value="export">Xuất kho</option>
-                                </select>
-
-                            </div>
-                            {/* WAREHOUSE */}
-                            <div className="mb-3">
-                                <label className="form-label">
+                            <fieldset disabled={pending}>
+                                <label className="form-label d-block">
                                     Kho
+                                    <select aria-label="Kho" className="form-select mt-1" value={warehouseId} onChange={(event) => setWarehouseId(event.target.value)} required>
+                                        <option value="">Chọn kho</option>
+                                        {warehouses.map((warehouse) => <option key={warehouse.warehouseId} value={warehouse.warehouseId}>{warehouse.warehouseName}</option>)}
+                                    </select>
                                 </label>
-
-                                <select
-                                    className="form-select"
-                                    value={warehouseId || ""}
-                                    onChange={(e) => setWarehouseId(Number(e.target.value))}
-                                >
-
-                                    <option value="">
-                                        -- Chọn kho --
-                                    </option>
-
-                                    {warehouses.map(w => (
-                                        <option
-                                            key={w.warehouseId}
-                                            value={w.warehouseId}
-                                        >
-                                            {w.warehouseName}
-                                        </option>
-                                    ))}
-
-                                </select>
-                            </div>
-                            {/* SUPPLIER */}
-
-                            {type === "import" && (
-
-                                <div className="mb-3">
-
-                                    <label className="form-label">
-                                        Nhà cung cấp
-                                    </label>
-
-                                    <div className="d-flex gap-2">
-
-                                        <select
-                                            className="form-select"
-                                            value={supplierId || ""}
-                                            onChange={(e) =>
-                                                setSupplierId(Number(e.target.value))
-                                            }
-                                        >
-
-                                            <option value="">
-                                                -- Chọn nhà cung cấp --
-                                            </option>
-                                            {suppliersData.map(s => (
-                                                <option
-                                                    key={s.supplierId}
-                                                    value={s.supplierId}
-                                                >
-                                                    {s.supplierName} - {s.phone}
-                                                </option>
-                                            ))}
-
-                                        </select>
-
-                                        <button
-                                            className="btn btn-primary"
-                                            onClick={() => setShowSupplierModal(true)}
-                                        >
-                                            + Thêm
-                                        </button>
-
+                                {!issue && (
+                                    <div className="mb-3">
+                                        <label htmlFor={`${titleId}-supplier`} className="form-label">Nhà cung cấp</label>
+                                        <div className="d-flex gap-2">
+                                            <select id={`${titleId}-supplier`} className="form-select" value={supplierId} onChange={(event) => setSupplierId(event.target.value)}>
+                                                <option value="">Không chọn</option>
+                                                {suppliers.map((supplier) => <option key={supplier.supplierId} value={supplier.supplierId}>{supplier.supplierName}</option>)}
+                                            </select>
+                                            <button type="button" className="btn btn-outline-primary text-nowrap" onClick={() => setShowSupplier(true)}>Thêm nhà cung cấp</button>
+                                        </div>
+                                        {supplierError && <div className="text-danger small mt-1">{supplierError} <button type="button" className="btn btn-link p-0" onClick={() => setSupplierVersion((version) => version + 1)}>Thử lại</button></div>}
                                     </div>
-
-                                </div>
-
-                            )}
-
-                            {/* DATE */}
-
-                            <div className="mb-3">
-
-                                <label className="form-label">Ngày</label>
-
-                                <input
-                                    type="date"
-                                    className="form-control"
-                                    value={date}
-                                    onChange={(e) => setDate(e.target.value)}
-                                />
-
-                            </div>
-
-                            {/* NOTE */}
-
-                            <div className="mb-3">
-
-                                <label className="form-label">
+                                )}
+                                <label className="form-label d-block mb-3">
                                     Ghi chú
+                                    <textarea className="form-control mt-1" rows={2} value={note} onChange={(event) => setNote(event.target.value)} />
                                 </label>
-
-                                <textarea
-                                    className="form-control"
-                                    rows="2"
-                                    value={note}
-                                    onChange={(e) => setNote(e.target.value)}
-                                />
-
-                            </div>
-
-                            <hr />
-
-                            <h6 className="fw-bold mb-3">
-                                Danh sách sản phẩm
-                            </h6>
-
-                            {/* TABLE */}
-
-                            <table className="table table-bordered">
-
-                                <thead className="table-light">
-
-                                    <tr>
-                                        <th>Sản phẩm</th>
-                                        <th>Biến thể</th>
-                                        <th>Số lượng</th>
-                                        {type === "import" && <th>Giá nhập</th>}
-                                        <th></th>
-                                    </tr>
-
-                                </thead>
-
-                                <tbody>
-
-                                    {items.map((item, i) => {
-
-                                        const product = productsData[item.productId];
-                                        const variants = product?.variants || [];
-
-                                        return (
-
-                                            <tr key={i}>
-
-                                                {/* PRODUCT */}
-
-                                                <td style={{ width: 250 }}>
-
-                                                    <Select
-                                                        options={productOptions}
-                                                        value={productOptions[item.productId] || null}
-                                                        onChange={(opt) => {
-                                                            updateRow(i, "productId", opt.value);
-                                                            updateRow(i, "variantId", "");
-                                                        }}
-                                                        placeholder="Chọn sản phẩm..."
-                                                    />
-
-                                                </td>
-
-                                                {/* VARIANT */}
-
-                                                <td>
-
-                                                    <select
-                                                        className="form-select"
-                                                        value={item.variantId}
-                                                        disabled={item.productId === null || item.productId === undefined}
-                                                        onChange={(e) => {
-
-                                                            const variantId = Number(e.target.value);
-
-                                                            const variant = variants.find(v => v.variantId === variantId);
-
-                                                            updateRow(i, "variantId", variantId);
-
-                                                            if (type === "export" && variant) {
-
-                                                                setCurrentRowIndex(i);
-                                                                setPriceList(variant.imports || []);
-                                                                setShowPriceModal(true);
-
-                                                            }
-
-                                                        }}
-                                                    >
-
-                                                        <option value="">
-                                                            -- Chọn biến thể --
-                                                        </option>
-
-                                                        {variants.map(v => (
-
-                                                            <option
-                                                                key={v.variantId}
-                                                                value={v.variantId}
-                                                            >
-
-                                                                {v.variantName}
-                                                                {" "}
-                                                                (Tồn: {v.stockQuantity || 0})
-
-                                                            </option>
-
-                                                        ))}
-
+                                {lines.map((line, index) => (
+                                    <fieldset className="border rounded p-3 mb-3" key={line.id}>
+                                        <legend className="float-none w-auto px-1 fs-6">Sản phẩm {index + 1}</legend>
+                                        <div className="row g-2">
+                                            <div className="col-12 col-md-6">
+                                                <label htmlFor={`${titleId}-product-${line.id}`} className="form-label">Sản phẩm</label>
+                                                <AsyncSelect inputId={`${titleId}-product-${line.id}`} defaultOptions cacheOptions loadOptions={findProducts}
+                                                    value={line.product} onChange={(product) => changeLine(line.id, { product, variantId: '' })}
+                                                    placeholder="Tìm sản phẩm…" loadingMessage={() => 'Đang tải…'} noOptionsMessage={() => 'Không tìm thấy sản phẩm'} isDisabled={pending} />
+                                            </div>
+                                            <div className="col-12 col-md-6">
+                                                <label className="form-label d-block">Biến thể
+                                                    <select aria-label={`Biến thể dòng ${index + 1}`} className="form-select mt-2" value={line.variantId}
+                                                        onChange={(event) => changeLine(line.id, { variantId: event.target.value })} disabled={!line.product} required>
+                                                        <option value="">Chọn biến thể</option>
+                                                        {line.product?.variants.map((variant) => {
+                                                            const stock = getInventoryStock(variant, warehouseId);
+                                                            return <option key={variant.variantId} value={variant.variantId}>{variant.variantName}{stock === null ? '' : ` · Tồn ${stock}`}</option>;
+                                                        })}
                                                     </select>
-
-                                                </td>
-
-                                                {/* QUANTITY */}
-
-                                                <td>
-
-                                                    <input
-                                                        type="number"
-                                                        className="form-control"
-                                                        value={item.quantity}
-                                                        onChange={(e) =>
-                                                            updateRow(i, "quantity", e.target.value)
-                                                        }
-                                                    />
-
-                                                </td>
-
-                                                {/* UNIT COST */}
-
-                                                {type === "import" && (
-
-                                                    <td>
-
-                                                        <input
-                                                            type="number"
-                                                            className="form-control"
-                                                            value={item.unitCost}
-                                                            onChange={(e) =>
-                                                                updateRow(i, "unitCost", e.target.value)
-                                                            }
-                                                        />
-
-                                                    </td>
-
-                                                )}
-
-                                                <td>
-
-                                                    <button
-                                                        className="btn btn-sm btn-danger"
-                                                        onClick={() => removeRow(i)}
-                                                    >
-                                                        Xoá
-                                                    </button>
-
-                                                </td>
-
-                                            </tr>
-
-                                        );
-
-                                    })}
-
-                                </tbody>
-
-                            </table>
-
-                            <button
-                                className="btn btn-outline-primary"
-                                onClick={addRow}
-                            >
-                                + Thêm dòng
-                            </button>
-
-                            {/* TOTAL */}
-
-                            <div className="text-end mt-3">
-
-                                <h5>
-                                    Tổng tiền: {totalAmount.toLocaleString()} đ
-                                </h5>
-
-                            </div>
-
+                                                </label>
+                                            </div>
+                                            <div className="col">
+                                                <label className="form-label d-block">Số lượng
+                                                    <input className="form-control mt-1" type="number" min={1} step={1} required value={line.quantity}
+                                                        onChange={(event) => changeLine(line.id, { quantity: event.target.value })} />
+                                                </label>
+                                            </div>
+                                            {!issue && <div className="col">
+                                                <label className="form-label d-block">Đơn giá (₫)
+                                                    <input className="form-control mt-1" type="number" min={0} step="0.01" required value={line.unitCost}
+                                                        onChange={(event) => changeLine(line.id, { unitCost: event.target.value })} />
+                                                </label>
+                                            </div>}
+                                            {lines.length > 1 && <div className="col-auto align-self-center">
+                                                <button className="btn btn-outline-danger" type="button" aria-label={`Xóa dòng ${index + 1}`}
+                                                    onClick={() => setLines((current) => current.filter((item) => item.id !== line.id))}>Xóa dòng</button>
+                                            </div>}
+                                        </div>
+                                    </fieldset>
+                                ))}
+                                <button type="button" className="btn btn-outline-primary" onClick={() => {
+                                    const id = nextId.current++;
+                                    setLines((current) => [...current, { ...newRow(), id }]);
+                                }}>Thêm dòng</button>
+                            </fieldset>
+                            {error && <p className="alert alert-danger mt-3 mb-0" role="alert">{error}</p>}
+                            {!issue && <p className="text-end fw-bold mt-3 mb-0">Tổng tiền: {total.toLocaleString('vi-VN')} ₫</p>}
                         </div>
-
-                        {/* FOOTER */}
-
                         <div className="modal-footer">
-
-                            <button
-                                className="btn btn-secondary"
-                                onClick={onClose}
-                            >
-                                Đóng
-                            </button>
-
-                            <button
-                                className="btn btn-success"
-                                onClick={save}
-                            >
-                                Lưu phiếu
-                            </button>
-
+                            <button type="button" className="btn btn-outline-secondary" disabled={pending} onClick={onClose}>Hủy</button>
+                            <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu phiếu'}</button>
                         </div>
-
-                    </div>
-
+                    </form>
                 </div>
-
             </div>
-
-            <SupplierCreateModal
-                show={showSupplierModal}
-                onClose={() => setShowSupplierModal(false)}
-                onSaved={onSaved}
-            />
-            <VariantPriceModal
-                show={showPriceModal}
-                prices={priceList}
-                onClose={() => {
-                    setShowPriceModal(false);
-                    setCurrentRowIndex(null);
-                }}
-                onSelect={(price) => {
-
-                    if (currentRowIndex !== null) {
-                        updateRow(currentRowIndex, "unitCost", price);
-                    }
-
-                    setShowPriceModal(false);
-                    setCurrentRowIndex(null);
-
-                }}
-            />
+            {showSupplier && <SupplierCreateModal show onClose={() => setShowSupplier(false)} onSaved={(supplier) => {
+                if (supplier?.supplierId) {
+                    setSuppliers((list) => [...list, supplier]);
+                    setSupplierId(supplier.supplierId);
+                }
+                setSupplierVersion((version) => version + 1);
+            }} />}
         </>
-
     );
-
 }

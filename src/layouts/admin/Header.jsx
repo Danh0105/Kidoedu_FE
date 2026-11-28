@@ -1,128 +1,70 @@
-import Logo from '../../assets/admin/Logo.png';
-import React, { Component } from 'react';
-import LogoutButton from '../../components/user/LogoutButton';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import ActivityLogModal from '../../components/admin/ActivityLogModal';
+import { getAuthInfo } from '../../utils/getAuthInfo';
 
-export default class Header extends Component {
+const roleLabels = { ADMIN: 'Quản trị viên', STAFF: 'Nhân viên' };
 
-    constructor(props) {
-        super(props);
-        this.state = {
-            showLog: false
-        };
-    }
+export default function Header({ title, onOpenMenu }) {
+    const [showLog, setShowLog] = useState(false);
+    const navigate = useNavigate();
+    const auth = getAuthInfo();
+    const role = roleLabels[auth?.role?.name] ?? 'Tài khoản';
 
-
-    openLog = (e) => {
-        e.preventDefault();
-        this.setState({ showLog: true });
+    const logout = () => {
+        localStorage.clear();
+        navigate('/login', { replace: true });
     };
 
-    closeLog = () => {
-        this.setState({ showLog: false });
-    };
-
-    render() {
-        return (
-            <>
-                <nav
-                    className="app-header navbar navbar-expand bg-body mb-2"
-                    id="navigation"
-                >
-                    <div className="container-fluid">
-                        <div className="d-flex align-items-center gap-2">
-                            <button
-                                className="btn btn-light border d-flex align-items-center gap-1"
-                                onClick={() => window.history.back()}
-                            >
-                                <i className="bi bi-arrow-left"></i>
+    return (
+        <>
+            <header className="kido-topbar">
+                <div className="kido-topbar-location">
+                    <button
+                        type="button"
+                        className="kido-icon-button kido-menu-toggle"
+                        aria-label="Mở menu quản trị"
+                        aria-haspopup="dialog"
+                        onClick={onOpenMenu}
+                    >
+                        <i className="bi bi-list" aria-hidden="true" />
+                    </button>
+                    <nav className="kido-breadcrumb" aria-label="Đường dẫn">
+                        <span>Quản trị</span>
+                        <i className="bi bi-chevron-right" aria-hidden="true" />
+                        <span aria-current="page">{title}</span>
+                    </nav>
+                </div>
+                <div className="kido-topbar-actions">
+                    <button
+                        type="button"
+                        className="kido-icon-button"
+                        aria-label="Nhật ký hoạt động"
+                        title="Nhật ký hoạt động"
+                        onClick={() => setShowLog(true)}
+                    >
+                        <i className="bi bi-clock-history" aria-hidden="true" />
+                    </button>
+                    {auth && (
+                        <div className="dropdown">
+                            <button type="button" className="kido-account" data-bs-toggle="dropdown"
+                                aria-label="Menu tài khoản" aria-expanded="false">
+                                <span className="kido-avatar" aria-hidden="true">
+                                    {auth.email?.charAt(0).toUpperCase() || 'K'}
+                                </span>
+                                <span className="kido-account-name">{role}</span>
+                                <i className="bi bi-chevron-down" aria-hidden="true" />
                             </button>
-                            <button
-                                className="btn btn-light border d-flex align-items-center"
-                                onClick={() => window.history.forward()}
-                            >
-                                <i className="bi bi-arrow-right"></i>
-                            </button>
-
+                            <ul className="dropdown-menu dropdown-menu-end kido-account-menu">
+                                <li><span className="dropdown-header text-break">{auth.email}</span></li>
+                                <li><Link to="/" className="dropdown-item">Về cửa hàng</Link></li>
+                                <li><button type="button" className="dropdown-item" onClick={logout}>Đăng xuất</button></li>
+                            </ul>
                         </div>
-                        <div className='d-flex flex-column ms-2'>
-                            <div>
-                                <h3 className="mb-0">{this.props.title}</h3>
-                            </div>
-                            {/*     <nav aria-label="breadcrumb">
-                                <ol className="breadcrumb mb-0 mt-1">
-                                    <li className="breadcrumb-item">
-                                        <a href="/admin/inventory" className="text-decoration-none">
-                                            Kho
-                                        </a>
-                                    </li>
-
-                                    <li className="breadcrumb-item">
-                                        HCM
-                                    </li>
-
-                                    <li className="breadcrumb-item active" aria-current="page">
-                                        Phiếu xuất
-                                    </li>
-                                </ol>
-                            </nav> */}
-                        </div>
-                        <ul className="navbar-nav ms-auto" role="navigation">
-
-                            {/* 🔥 ICON ĐỒNG HỒ */}
-                            <li className="nav-item position-relative">
-                                <a
-                                    href="#"
-                                    className="nav-link d-flex align-items-center justify-content-center rounded-circle"
-                                    style={{ width: "40px", height: "40px" }}
-                                    onClick={this.openLog}
-                                >
-                                    <i className="bi bi-clock-history fs-3 text-danger"></i>
-                                </a>
-                            </li>
-
-
-
-                            {/* USER MENU */}
-                            <li className="nav-item dropdown user-menu">
-                                <a
-                                    href="#"
-                                    className="nav-link dropdown-toggle"
-                                    data-bs-toggle="dropdown"
-                                >
-                                    <img
-                                        src={Logo}
-                                        className="user-image rounded-circle shadow"
-                                        alt="User"
-                                    />
-                                    <span className="d-none d-md-inline"> Admin</span>
-                                </a>
-
-                                <ul className="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                                    <li className="user-header text-bg-primary">
-                                        <img src={Logo} className="rounded-circle shadow" alt="User" />
-                                        <p>
-                                            Admin
-                                            <small>Member since Nov. 2023</small>
-                                        </p>
-                                    </li>
-
-                                    <li className="user-footer">
-                                        <a href="#" className="btn btn-default btn-flat">Profile</a>
-                                        <LogoutButton />
-                                    </li>
-                                </ul>
-                            </li>
-
-                        </ul>
-                    </div>
-                </nav>
-
-                {/* 🔥 MODAL LOG */}
-                {this.state.showLog && (
-                    <ActivityLogModal onClose={this.closeLog} />
-                )}
-            </>
-        );
-    }
+                    )}
+                </div>
+            </header>
+            {showLog && <ActivityLogModal onClose={() => setShowLog(false)} />}
+        </>
+    );
 }

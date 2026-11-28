@@ -14,6 +14,8 @@ export default function HomeBanner() {
     const [editingValue, setEditingValue] = useState("");
     const [editingLinkId, setEditingLinkId] = useState(null);
     const [editingLinkValue, setEditingLinkValue] = useState("");
+    const [bannerError, setBannerError] = useState("");
+    const [uploading, setUploading] = useState(false);
     const defaultSlider = [
         { id: 14, content: "Khuyến mãi lớn", imageUrl: "/defaults/slide1.jpg" },
         { id: 15, content: "Giảm giá đến 50%", imageUrl: "/defaults/slide2.jpg" },
@@ -46,7 +48,7 @@ export default function HomeBanner() {
             setEditingSlideId(null);
             setEditingValue("");
         } catch (err) {
-            console.error("Lỗi cập nhật slide");
+            setBannerError("Không lưu được nội dung banner.");
         }
     };
     const saveSlideLink = async (bannerId) => {
@@ -68,7 +70,7 @@ export default function HomeBanner() {
             setEditingLinkId(null);
             setEditingLinkValue("");
         } catch (err) {
-            console.error("Lỗi cập nhật link");
+            setBannerError("Không lưu được liên kết banner.");
         }
     };
     const clearSlideContent = async (bannerId) => {
@@ -88,7 +90,7 @@ export default function HomeBanner() {
             );
 
         } catch (err) {
-            console.error("Lỗi làm rỗng slide");
+            setBannerError("Không xóa được nội dung banner.");
         }
     };
 
@@ -109,8 +111,12 @@ export default function HomeBanner() {
     };
     // Load danh sách banner
     const loadBanners = async () => {
-        const res = await axios.get(`${API}/banners`);
-        setBanners(res.data || []);
+        try {
+            const res = await axios.get(`${API}/banners`);
+            setBanners(res.data || []);
+        } catch {
+            setBannerError("Không tải được danh sách banner.");
+        }
     };
 
     useEffect(() => {
@@ -125,7 +131,7 @@ export default function HomeBanner() {
     const frameproductP = getBanner(11);
     // Click vào từng banner
     const openUploadFor = (id) => {
-        console.log("📤 Open upload for id:", id);
+        if (uploading) return;
         setCurrentId(id);
         document.getElementById("bannerInput").click();
     };
@@ -134,21 +140,23 @@ export default function HomeBanner() {
     const uploadImage = async (e) => {
 
         const file = e.target.files[0];
-        if (!file || !currentId) return;
-        console.log("⬆ Upload file:", file.name);
-        console.log("📌 Upload cho banner id:", currentId);
+        if (!file || !currentId || uploading) return;
+        const input = e.target;
+        setBannerError("");
+        setUploading(true);
         const form = new FormData();
         form.append("image", file);
 
-        await axios.patch(`${API}/banners/${currentId}`, form, {
-            headers: { "Content-Type": "multipart/form-data" },
-        });
-
-        await loadBanners();
-        await loadSliderBanners();
-        // Reset input file
-        e.target.value = "";
-        setCurrentId(null);
+        try {
+            await axios.patch(`${API}/banners/${currentId}`, form);
+            await Promise.all([loadBanners(), loadSliderBanners()]);
+        } catch {
+            setBannerError("Không tải ảnh lên được. Vui lòng thử lại.");
+        } finally {
+            input.value = "";
+            setCurrentId(null);
+            setUploading(false);
+        }
     };
 
     // Component render từng ô banner
@@ -243,10 +251,12 @@ export default function HomeBanner() {
                 transition: "0.3s",
             }}
         >
-
+            {uploading && <p role="status" className="p-2">Đang tải ảnh lên…</p>}
+            {bannerError && <p role="alert" className="alert alert-danger">{bannerError}</p>}
             {/* Input upload ảnh */}
             <input
                 type="file"
+                accept="image/*"
                 id="bannerInput"
                 className="d-none"
                 onChange={uploadImage}

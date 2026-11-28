@@ -1,5 +1,4 @@
 
-import { hasPermission } from "../../../utils/permission";
 import InventoryReceipts from "./InventoryReceipts";
 import InventoryProduct from "./InventoryProduct";
 import './css/InventoryManager.css';
@@ -18,7 +17,7 @@ export default function InventoryManager() {
                         className={`nav-link ${activeTab === 'promotion' ? 'active' : ''}`}
                         onClick={() => setActiveTab('promotion')}
                     >
-                        📤 Phiếu xuất kho
+                        Phiếu kho
                     </button>
                 </li>
 
@@ -27,14 +26,14 @@ export default function InventoryManager() {
                         className={`nav-link ${activeTab === 'banner' ? 'active' : ''}`}
                         onClick={() => setActiveTab('banner')}
                     >
-                        📦 Sản phẩm trong kho
+                        Sản phẩm trong kho
                     </button>
                 </li>
             </ul>
 
             {/* Content */}
             {activeTab === 'promotion' && (
-                <InventoryReceipts hasPermission={hasPermission} />
+                <InventoryReceipts />
             )}
 
             {activeTab === 'banner' && (

@@ -5,8 +5,11 @@ import AdminDetailModal from "./AdminDetailModal";
 const ActivityLogModal = ({ onClose }) => {
     const [logs, setLogs] = useState([]);
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(10);
     const [totalPages, setTotalPages] = useState(1);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [detailError, setDetailError] = useState("");
+    const [revision, setRevision] = useState(0);
     const [selectedAdmin, setSelectedAdmin] = useState(null);
     const [showAdminModal, setShowAdminModal] = useState(false);
     const [filters, setFilters] = useState({
@@ -32,6 +35,8 @@ const ActivityLogModal = ({ onClose }) => {
             <li key="prev" className={`page-item ${page === 1 ? "disabled" : ""}`}>
                 <button
                     className="page-link"
+                    disabled={page <= 1}
+                    aria-label="Trang trước"
                     onClick={() => setPage(page - 1)}
                 >
                     &laquo;
@@ -64,6 +69,8 @@ const ActivityLogModal = ({ onClose }) => {
             >
                 <button
                     className="page-link"
+                    disabled={page >= totalPages}
+                    aria-label="Trang sau"
                     onClick={() => setPage(page + 1)}
                 >
                     &raquo;
@@ -76,33 +83,28 @@ const ActivityLogModal = ({ onClose }) => {
 
 
     useEffect(() => {
-        fetchLogs();
-    }, [page, limit, filters]);
-
-
-    const fetchLogs = async () => {
-        const token = localStorage.getItem("access_token");
-
-        const res = await axios.get(
-            `${process.env.REACT_APP_API_URL}/admin/activity-logs`,
-            {
-                params: {
-                    page,
-                    limit,
-                    ...filters
-                },
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            }
-        );
-
-        setLogs(res.data.data);
-        setTotalPages(res.data.totalPages);
-    };
+        const controller = new AbortController();
+        setLoading(true);
+        setError("");
+        axios.get(`${process.env.REACT_APP_API_URL}/admin/activity-logs`, {
+            params: { page, limit: 10, ...filters },
+            headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` },
+            signal: controller.signal,
+        }).then(({ data }) => {
+            if (controller.signal.aborted) return;
+            setLogs(data.data || []);
+            setTotalPages(Math.max(1, data.totalPages || 0));
+        }).catch(() => {
+            if (!controller.signal.aborted) setError("Không tải được nhật ký.");
+        }).finally(() => {
+            if (!controller.signal.aborted) setLoading(false);
+        });
+        return () => controller.abort();
+    }, [page, filters, revision]);
 
 
     const handleChange = (e) => {
+        setPage(1);
         setFilters({
             ...filters,
             [e.target.name]: e.target.value
@@ -111,6 +113,8 @@ const ActivityLogModal = ({ onClose }) => {
 
 
     const openAdmin = async (adminId) => {
+        setDetailError("");
+        try {
         const token = localStorage.getItem("access_token");
 
         const res = await axios.get(
@@ -121,25 +125,27 @@ const ActivityLogModal = ({ onClose }) => {
                 }
             }
         );
-        console.log(res.data);
-
         setSelectedAdmin(res.data);
         setShowAdminModal(true);
+        } catch {
+            setDetailError("Không tải được thông tin người thao tác.");
+        }
     };
     return (
         <>
-            <div className="modal fade show d-block">
+            <div className="modal fade show d-block bg-dark bg-opacity-50" role="dialog" aria-modal="true" aria-labelledby="admin-log-title">
                 <div className="modal-dialog modal-xl modal-dialog-scrollable">
                     <div className="modal-content">
 
                         <div className="modal-header">
-                            <h5 className="modal-title">
+                            <h5 className="modal-title" id="admin-log-title">
                                 <i className="bi bi-clock-history me-2"></i>
                                 Nhật ký hoạt động
                             </h5>
                             <button
                                 type="button"
                                 className="btn-close"
+                                aria-label="Đóng nhật ký"
                                 onClick={onClose}
                             />
                         </div>
@@ -147,7 +153,7 @@ const ActivityLogModal = ({ onClose }) => {
                         <div className="modal-body">
 
                             {/* 🔥 FILTER */}
-                            <div className="row mb-3">
+                            <div className="row g-2 mb-3">
 
                                 <div className="col-md-2">
                                     <select
@@ -205,15 +211,18 @@ const ActivityLogModal = ({ onClose }) => {
                                 </div>
 
                             </div>
-                            <nav className="d-flex justify-content-end mt-3 mb-2">
+                            {!error && totalPages > 1 && <nav className="d-flex justify-content-end mt-3 mb-2" aria-label="Phân trang nhật ký">
                                 <ul className="pagination pagination-sm mb-0">
                                     {renderPagination()}
                                 </ul>
-                            </nav>
+                            </nav>}
 
 
                             {/* TABLE */}
-                            <table className="table table-bordered table-hover table-sm">
+                            {detailError && <div className="alert alert-danger" role="alert">{detailError}</div>}
+                            {error && <div className="alert alert-danger" role="alert">{error}{" "}
+                                <button className="btn btn-link p-0" onClick={() => setRevision((value) => value + 1)}>Thử lại</button></div>}
+                            {!error && <div className="table-responsive"><table className="table table-bordered table-hover table-sm">
                                 <thead className="table-light">
                                     <tr>
                                         <th>Admin</th>
@@ -227,7 +236,9 @@ const ActivityLogModal = ({ onClose }) => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {logs.map((log) => (
+                                    {loading && <tr><td colSpan={7} className="text-center" role="status">Đang tải nhật ký…</td></tr>}
+                                    {!loading && logs.length === 0 && <tr><td colSpan={7} className="text-center text-muted">Chưa có hoạt động.</td></tr>}
+                                    {!loading && logs.map((log) => (
                                         <tr key={log.id}>
                                             <td className="text-center">
                                                 <button
@@ -255,7 +266,7 @@ const ActivityLogModal = ({ onClose }) => {
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
+                            </table></div>}
 
                         </div>
 

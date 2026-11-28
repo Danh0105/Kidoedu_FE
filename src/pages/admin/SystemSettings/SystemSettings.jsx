@@ -3,7 +3,7 @@ import axios from "axios";
 import {
     ThemeProvider,
     createTheme,
-    CssBaseline,
+    ScopedCssBaseline,
     Box,
     AppBar,
     Toolbar,
@@ -38,6 +38,7 @@ function Row({ k, v, onSave }) {
     const [editing, setEditing] = useState(false);
     const [value, setValue] = useState(v ?? "");
     const [show, setShow] = useState(false);
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => setValue(v ?? ""), [v]);
 
@@ -49,7 +50,8 @@ function Row({ k, v, onSave }) {
                     : k === "MAIL_USER"
                         ? "Email nhận thông báo"
                         : k === "MAIL_PASS_SENT"
-                            ? "Mật khẩu email gửi xác thực" : "Mật khẩu email nhận thông báo"
+                            ? "Mật khẩu email gửi xác thực"
+                            : k === "MAIL_PASS" ? "Mật khẩu email nhận thông báo" : k
                 }
             </TableCell>
 
@@ -72,10 +74,11 @@ function Row({ k, v, onSave }) {
                             <Button
                                 variant="contained"
                                 size="small"
+                                aria-label={`Sửa ${k}`}
                                 startIcon={<Edit size={14} />}
                                 onClick={() => setEditing(true)}
                             >
-                                Edit
+                                Sửa
                             </Button>
                         </Box>
                     </Box>
@@ -83,9 +86,11 @@ function Row({ k, v, onSave }) {
                     <Box display="flex" gap={1} alignItems="center">
                         <TextField
                             size="small"
+                            inputProps={{ "aria-label": `Giá trị ${k}` }}
+                            type={k.toLowerCase().includes("pass") ? "password" : "text"}
                             value={value}
                             onChange={(e) => setValue(e.target.value)}
-                            sx={{ minWidth: 360 }}
+                            disabled={saving}
                         />
 
                         <motion.div
@@ -98,26 +103,31 @@ function Row({ k, v, onSave }) {
                                 variant="contained"
                                 color="success"
                                 startIcon={<Save size={14} />}
-                                onClick={() => {
-                                    onSave(k, value);
-                                    setEditing(false);
-                                    setShow(false);
+                                disabled={saving}
+                                onClick={async () => {
+                                    setSaving(true);
+                                    if (await onSave(k, value)) {
+                                        setEditing(false);
+                                        setShow(false);
+                                    }
+                                    setSaving(false);
                                 }}
                             >
-                                Save
+                                {saving ? "Đang lưu…" : "Lưu"}
                             </Button>
                         </motion.div>
 
                         <Button
                             size="small"
                             variant="outlined"
+                            disabled={saving}
                             onClick={() => {
                                 setEditing(false);
                                 setValue(v ?? "");
                                 setShow(false);
                             }}
                         >
-                            Cancel
+                            Hủy
                         </Button>
                     </Box>
                 )}
@@ -169,35 +179,34 @@ export default function SystemSettingsDashboard() {
     }, []);
 
     const handleSave = async (key, value) => {
-        // optimistic UI: update local state immediately
-        setSettings(prev => prev.map(s => (s.key === key ? { ...s, value } : s)));
         setToast({ type: "info", text: `Đang lưu ${key}...` });
 
         try {
             await axios.put(`${process.env.REACT_APP_API_URL}/settings/${encodeURIComponent(key)}`, { value });
+            setSettings(prev => prev.map(s => (s.key === key ? { ...s, value } : s)));
             setToast({ type: "success", text: `Đã lưu ${key}` });
+            return true;
         } catch (err) {
             console.error(err);
             setToast({ type: "error", text: `Lưu thất bại ${key}` });
-            // reload to revert optimistic change
-            await load();
+            return false;
         }
     };
 
     return (
         <ThemeProvider theme={theme}>
-            <CssBaseline />
+            <ScopedCssBaseline>
 
             <Box sx={{ minHeight: "100vh", bgcolor: "background.default", pb: 6 }}>
                 <AppBar position="static" color="transparent" elevation={0} sx={{ mb: 3 }}>
                     <Toolbar>
                         <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 700 }}>
-                            System Settings
+                            Cài đặt hệ thống
                         </Typography>
 
                         <Box display="flex" alignItems="center" gap={1} mr={2}>
                             <Typography variant="body2" sx={{ mr: 1 }}>
-                                {darkMode ? "Dark" : "Light"}
+                                {darkMode ? "Tối" : "Sáng"}
                             </Typography>
                             <Switch checked={darkMode} onChange={() => setDarkMode(d => !d)} />
                         </Box>
@@ -224,9 +233,6 @@ export default function SystemSettingsDashboard() {
                                     <Typography variant="caption" color="text.secondary">Theme</Typography>
                                 </Box>
 
-                                <Button variant="outlined" size="small" onClick={() => { setToast({ type: 'info', text: 'Demo: settings chưa lưu sẽ bị mất khi reload' }); }}>
-                                    Help
-                                </Button>
                             </Box>
                         </Box>
 
@@ -235,11 +241,11 @@ export default function SystemSettingsDashboard() {
                         {loading ? (
                             <Box display="flex" justifyContent="center" py={6}><CircularProgress /></Box>
                         ) : (
-                            <Table>
+                            <Box sx={{ overflowX: "auto" }}><Table>
                                 <TableHead>
                                     <TableRow>
-                                        <TableCell sx={{ fontWeight: 700 }}>Key</TableCell>
-                                        <TableCell sx={{ fontWeight: 700 }}>Value</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>Cấu hình</TableCell>
+                                        <TableCell sx={{ fontWeight: 700 }}>Giá trị</TableCell>
                                     </TableRow>
                                 </TableHead>
 
@@ -248,7 +254,7 @@ export default function SystemSettingsDashboard() {
                                         <Row key={s.key} k={s.key} v={s.value} onSave={handleSave} />
                                     ))}
                                 </TableBody>
-                            </Table>
+                            </Table></Box>
                         )}
 
                         <Box mt={2}>
@@ -256,10 +262,6 @@ export default function SystemSettingsDashboard() {
                         </Box>
                     </Paper>
 
-                    <Paper elevation={1} sx={{ p: 2 }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Tips</Typography>
-                        <Typography variant="body2" color="text.secondary">- Tích hợp icon từ lucide-react để giao diện đồng nhất.\n- Dùng framer-motion cho animation mượt mà khi thao tác Lưu.</Typography>
-                    </Paper>
                 </Box>
 
                 <Snackbar
@@ -270,6 +272,7 @@ export default function SystemSettingsDashboard() {
                     anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
                 />
             </Box>
+            </ScopedCssBaseline>
         </ThemeProvider>
     );
 }

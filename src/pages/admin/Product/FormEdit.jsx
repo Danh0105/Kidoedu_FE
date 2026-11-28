@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../../utils/axiosClient";
 import ProductImages from "../../../components/admin/FormEdit/ProductImages";
 import RichTextEditor from "../../../components/admin/RichTextEditor";
 import Category from "../../../components/admin/Categories/Category";
@@ -31,7 +31,12 @@ function base64ToFile(base64, filename) {
 }
 
 // ================= MODAL COMPONENT =================
-export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed }) {
+export default function ModalEditProduct({
+    product,
+    onUpdated,
+    isOpen,
+    onClosed,
+}) {
     const [form, setForm] = useState({
         productName: "",
         categoryId: "",
@@ -47,6 +52,7 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
     const [statusEdu, setStatusEdu] = useState(0);
     const [origin, setOrigin] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState("");
     // ================= SYNC PRODUCT -> FORM =================
     const resetForm = () => {
         setForm({
@@ -87,7 +93,6 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
         setStatusEdu(product.status || 0);
     }, [product]);
 
-
     // ================= HANDLE INPUT =================
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -104,11 +109,14 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
 
     // ================= SUBMIT =================
     const handleSubmit = async () => {
-        if (!product?.productId) return;
+        if (!product?.productId || isLoading) return;
+        setError("");
+        if (!form.productName.trim()) return setError("Hãy nhập tên sản phẩm.");
+        const auth = getAuthInfo();
+        if (!auth) return setError("Vui lòng đăng nhập lại để cập nhật sản phẩm.");
         setIsLoading(true);
 
         const formData = new FormData();
-        const auth = getAuthInfo();
         // === 1. Thông tin cơ bản ===
         formData.append("productName", (form.productName || "").trim());
         formData.append("category_id", categoryId ? String(categoryId) : "");
@@ -120,47 +128,40 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
         formData.append("updatedBy", String(auth.role.id));
 
         // === 2. Ảnh sản phẩm chung ===
-        const oldProductImages = form.images
-            .filter(img => !img.file && (img.src || img.imageUrl))
-            .map(img => ({
-                imageUrl: img.src || img.imageUrl,
+        let newImageIndex = 0;
+        const imageManifest = form.images.map((img, sortOrder) => {
+            let file = img.file instanceof File ? img.file : null;
+
+            // Giữ tương thích với dữ liệu base64 cũ không có thuộc tính file.
+            if (!file && img.src?.startsWith("data:image")) {
+                file = base64ToFile(
+                    img.src,
+                    `product_${Date.now()}_${sortOrder}.png`,
+                );
+            }
+
+            const metadata = {
                 altText: img.altText || "",
                 isPrimary: !!img.isPrimary,
-                publicId: img.publicId || null,
-                imageId: img.imageId || null,
-            }));
+                sortOrder,
+            };
 
-        if (oldProductImages.length > 0) {
-            formData.append("images", JSON.stringify(oldProductImages));
-        }
-
-        form.images.forEach((img, index) => {
-            // Ảnh mới từ base64
-            if (!img.file && img.src?.startsWith("data:image")) {
-                const file = base64ToFile(
-                    img.src,
-                    `product_${Date.now()}_${index}.png`
-                );
+            if (file) {
                 formData.append("newImages", file);
+                return { ...metadata, newImageIndex: newImageIndex++ };
             }
 
-            // Ảnh mới từ input file
-            if (img.file instanceof File) {
-                formData.append("newImages", img.file);
-            }
+            return { ...metadata, imageId: Number(img.imageId) };
         });
 
-        form.images
-            .filter(img => img.file instanceof File)
-            .forEach(img => formData.append("newImages", img.file));
+        // Luôn gửi manifest, kể cả [] để backend biết người dùng đã xóa hết ảnh.
+        formData.append("imageManifest", JSON.stringify(imageManifest));
 
         // === 3. XỬ LÝ BIẾN THỂ + ẢNH BIẾN THỂ ===
-        const processedVariants = variantsFromForm.map(variant => {
+        const processedVariants = variantsFromForm.map((variant, index) => {
             const sku = (variant.sku || "").trim() || `temp_${variant.id}`;
-            const keyForImage = variant.imageSkuKey || sku;
-            // QUAN TRỌNG: Kiểm tra và gửi ảnh biến thể đúng cách
             if (variant.imageFile) {
-                formData.append(`variantImage_${keyForImage}`, variant.imageFile);
+                formData.append(`variantImage_${index}`, variant.imageFile);
             }
 
             return {
@@ -172,39 +173,27 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                 specs: variant.specs || [],
                 prices: variant.prices || [],
 
-                imageUrl: variant.imageFile
-                    ? ""
-                    : variant.imageUrl || ""
-
-
-
+                imageUrl: variant.imageFile ? "" : variant.imageUrl || "",
             };
         });
         formData.append("variants", JSON.stringify(processedVariants));
 
         try {
-            const res = await axios.put(
-                `${process.env.REACT_APP_API_URL}/products/${product.productId}`,
-                formData,
-                {
-                    headers: { "Content-Type": "multipart/form-data" },
-                }
-            );
+            const res = await api.put(`/products/${product.productId}`, formData);
 
-            onUpdated(res.data.data);
-            alert("Cập nhật thành công!");
-            /* 
-                        const modalEl = document.getElementById("btnCloseModalEdit");
-                        modalEl.click(); */
-
+            onUpdated?.(res.data?.data ?? res.data);
+            document.getElementById("btnCloseModalEdit")?.click();
         } catch (err) {
-            alert("Lỗi: " + (err.response?.data?.message || err.message));
+            const message = err.response?.data?.message;
+            setError(
+                Array.isArray(message)
+                    ? message.join(". ")
+                    : message || "Không cập nhật được sản phẩm.",
+            );
         } finally {
             setIsLoading(false);
         }
     };
-
-
 
     // ================= RENDER STATUS CHECKBOXES =================
     const RenderStatusCheckboxes = () => (
@@ -218,7 +207,10 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                         checked={(statusEdu & opt.val) !== 0}
                         onChange={() => toggleStatus(opt.val)}
                     />
-                    <label className={`form-check-label text-${opt.color}`} htmlFor={`status_opt_${opt.val}`}>
+                    <label
+                        className={`form-check-label text-${opt.color}`}
+                        htmlFor={`status_opt_${opt.val}`}
+                    >
                         {opt.label}
                     </label>
                 </div>
@@ -229,8 +221,9 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
         const modalEl = document.getElementById(MODAL_ID);
 
         const handleHidden = () => {
+            setError("");
             resetForm();
-            onClosed?.();      // 🔥 callback báo modal cha
+            onClosed?.(); // 🔥 callback báo modal cha
         };
         modalEl.addEventListener("hidden.bs.modal", handleHidden);
 
@@ -241,13 +234,24 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
 
     // ================= RENDER =================
     return (
-        <div className="modal fade" id={MODAL_ID} tabIndex="-1" aria-hidden="true">
+        <div
+            className="modal fade"
+            id={MODAL_ID}
+            tabIndex="-1"
+            aria-hidden="true"
+        >
             <div className="modal-dialog modal-xl modal-dialog-centered">
                 <div className="modal-content">
                     {/* Header */}
                     <div className="modal-header">
                         <h5 className="modal-title">Chỉnh sửa sản phẩm</h5>
-                        <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close" />
+                        <button
+                            type="button"
+                            className="btn-close"
+                            disabled={isLoading}
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng chỉnh sửa sản phẩm"
+                        />
                     </div>
 
                     {/* Body */}
@@ -256,8 +260,14 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                             {/* LEFT */}
                             <div className="col-lg-8 col-md-12">
                                 <div className="mb-3">
-                                    <label className="form-label">Tên sản phẩm</label>
+                                    <label
+                                        className="form-label"
+                                        htmlFor="edit-product-name"
+                                    >
+                                        Tên sản phẩm
+                                    </label>
                                     <input
+                                        id="edit-product-name"
                                         type="text"
                                         name="productName"
                                         className="form-control"
@@ -267,21 +277,41 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                                 </div>
 
                                 <div className="mb-3">
-                                    <label className="form-label">Mô tả ngắn</label>
+                                    <label className="form-label">
+                                        Mô tả ngắn
+                                    </label>
                                     <RichTextEditor
-                                        key={product?.productId + "_short" ?? "empty"}
+                                        key={
+                                            product?.productId + "_short" ??
+                                            "empty"
+                                        }
                                         value={form.shortDescription}
-                                        onChange={(val) => handleDescriptionChange("shortDescription", val)}
+                                        onChange={(val) =>
+                                            handleDescriptionChange(
+                                                "shortDescription",
+                                                val,
+                                            )
+                                        }
                                         isOpen={isOpen}
                                     />
                                 </div>
 
                                 <div className="mb-3">
-                                    <label className="form-label">Mô tả dài</label>
+                                    <label className="form-label">
+                                        Mô tả dài
+                                    </label>
                                     <RichTextEditor
-                                        key={product?.productId + "_short" ?? "empty"}
+                                        key={
+                                            product?.productId + "_long" ??
+                                            "empty"
+                                        }
                                         value={form.longDescription}
-                                        onChange={(val) => handleDescriptionChange("longDescription", val)}
+                                        onChange={(val) =>
+                                            handleDescriptionChange(
+                                                "longDescription",
+                                                val,
+                                            )
+                                        }
                                         isOpen={isOpen}
                                     />
                                 </div>
@@ -291,12 +321,30 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                                 {/* Tab Panel: Biến thể / Kho / Thuộc tính */}
                                 <div className="d-flex align-items-start border border-2">
                                     <div className="nav flex-column nav-pills w-25 ">
-                                        <a className="nav-link active" data-bs-toggle="pill" data-bs-target="#variantsedit">Biến thể sản phẩm</a>
+                                        <a
+                                            className="nav-link active"
+                                            data-bs-toggle="pill"
+                                            data-bs-target="#variantsedit"
+                                        >
+                                            Biến thể sản phẩm
+                                        </a>
                                     </div>
 
                                     <div className="tab-content w-75 p-2">
-                                        <div className="tab-pane fade show active" id="variantsedit">
-                                            <VariantFormEdit data={variantsFromForm} onChange={setVariantsFromForm} disabled={Number(form.price || product?.price) > 0} />
+                                        <div
+                                            className="tab-pane fade show active"
+                                            id="variantsedit"
+                                        >
+                                            <VariantFormEdit
+                                                data={variantsFromForm}
+                                                onChange={setVariantsFromForm}
+                                                disabled={
+                                                    Number(
+                                                        form.price ||
+                                                            product?.price,
+                                                    ) > 0
+                                                }
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -306,20 +354,32 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                             <div className="col-lg-4 col-md-12">
                                 <ProductImages form={form} setForm={setForm} />
                                 <div className="mb-3">
-                                    <Category categoryId={categoryId} onChange={setCategoryId} />
+                                    <Category
+                                        categoryId={categoryId}
+                                        onChange={setCategoryId}
+                                    />
                                 </div>
-                                {hasPermission([
-                                    "product.status",
-                                ]) && (
-                                        <div className="mb-3">
-                                            <label className="form-label">Trạng thái</label>
-                                            <RenderStatusCheckboxes />
-                                        </div>
-                                    )}
+                                {hasPermission(["product.status"]) && (
+                                    <div className="mb-3">
+                                        <label className="form-label">
+                                            Trạng thái
+                                        </label>
+                                        <RenderStatusCheckboxes />
+                                    </div>
+                                )}
 
                                 <div className="mb-3 text-start">
-                                    <label className="form-label">Xuất xứ</label>
-                                    <input type="text" className="form-control" value={origin} onChange={(e) => setOrigin(e.target.value)} />
+                                    <label className="form-label">
+                                        Xuất xứ
+                                    </label>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        value={origin}
+                                        onChange={(e) =>
+                                            setOrigin(e.target.value)
+                                        }
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -334,11 +394,33 @@ export default function ModalEditProduct({ product, onUpdated, isOpen, onClosed 
                     ></button>
 
                     <div className="modal-footer">
-                        <button type="button" className="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        {error && (
+                            <p
+                                role="alert"
+                                className="alert alert-danger w-100 mb-0"
+                            >
+                                {error}
+                            </p>
+                        )}
+                        <button
+                            type="button"
+                            className="btn btn-secondary"
+                            disabled={isLoading}
+                            data-bs-dismiss="modal"
+                        >
+                            Hủy
+                        </button>
                         {/*  <button type="button" className="btn btn-primary" disabled={isLoading} onClick={handleSubmit}>
                             {isLoading ? "Đang lưu..." : "Lưu thay đổi"}
                         </button> */}
-                        <button type="button" className="btn btn-primary" onClick={handleSubmit}>Lưu thay đổi</button>
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={handleSubmit}
+                            disabled={isLoading}
+                        >
+                            {isLoading ? "Đang lưu…" : "Lưu thay đổi"}
+                        </button>
                     </div>
                 </div>
             </div>

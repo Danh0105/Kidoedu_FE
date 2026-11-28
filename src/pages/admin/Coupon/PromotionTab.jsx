@@ -19,21 +19,27 @@ export default function PromotionTab({ data, reload }) {
     const [scopePromo, setScopePromo] = useState(null);
     const [selectedPromotion, setSelectedPromotion] = useState(null);
     const [showVoucherModal, setShowVoucherModal] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
 
     return (
         <>
             <button
                 className="btn btn-success mb-2"
-                onClick={() => setEditing({})}
+                onClick={() => { setError(''); setEditing({}); }}
             >
                 + Tạo khuyến mãi
             </button>
 
             <PromotionsTable
                 data={data}
-                onEdit={setEditing}
+                onEdit={(promotion) => { setError(''); setEditing(promotion); }}
                 onApply={setScopePromo}
-                onDelete={(id) => deletePromotion(id).then(reload)}
+                onDelete={async (id) => {
+                    setError('');
+                    try { await deletePromotion(id); await reload(); }
+                    catch { setError('Không xóa được khuyến mãi.'); }
+                }}
                 onCreateVoucher={(promo) => {
                     setSelectedPromotion(promo);
                     setShowVoucherModal(true);
@@ -43,18 +49,29 @@ export default function PromotionTab({ data, reload }) {
             <PromotionForm
                 open={editing !== null}
                 initial={editing}
+                pending={saving}
+                error={error}
                 onClose={() => setEditing(null)}
-                onSubmit={(form) => {
+                onSubmit={async (form) => {
+                    if (saving) return;
+                    setSaving(true);
+                    setError('');
                     const action = editing?.id
                         ? updatePromotion(editing.id, form)
                         : createPromotion(form);
 
-                    action.then(() => {
+                    try {
+                        await action;
                         setEditing(null);
-                        reload();
-                    });
+                        await reload();
+                    } catch {
+                        setError('Không lưu được khuyến mãi. Vui lòng thử lại.');
+                    } finally {
+                        setSaving(false);
+                    }
                 }}
             />
+            {!editing && error && <p className="alert alert-danger" role="alert">{error}</p>}
 
             <PromotionApplyForm
                 open={!!applying}

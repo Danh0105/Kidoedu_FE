@@ -33,7 +33,7 @@ export default function PromotionsTable({
             {/* Header actions */}
 
 
-            <table className="table table-bordered table-hover align-middle">
+            <div className="table-responsive"><table className="table table-bordered table-hover align-middle">
                 <thead className="table-light">
                     <tr>
                         <th>#</th>
@@ -48,6 +48,7 @@ export default function PromotionsTable({
                 </thead>
 
                 <tbody>
+                    {data.length === 0 && <tr><td colSpan={8} className="text-center text-muted py-4">Chưa có khuyến mãi.</td></tr>}
                     {data.map((p, i) => (
                         <tr key={p.id}>
                             <td>{i + 1}</td>
@@ -136,7 +137,9 @@ export default function PromotionsTable({
                                     </button>
                                     <button
                                         className="btn btn-sm btn-outline-danger"
-                                        onClick={() => onDelete?.(p.id)}
+                                        onClick={() => {
+                                            if (window.confirm(`Xóa khuyến mãi “${p.name}”?`)) onDelete?.(p.id);
+                                        }}
                                     >
                                         Xoá
                                     </button>
@@ -146,6 +149,7 @@ export default function PromotionsTable({
                         </tr>
                     ))}
                 </tbody>
+            </table></div>
                 {showDescModal && (
                     <>
                         {/* Backdrop */}
@@ -158,7 +162,7 @@ export default function PromotionsTable({
                         <div className="custom-modal-wrapper">
                             <div className="custom-modal">
                                 <div className="custom-modal-header">
-                                    <h5>Mô tả sản phẩm</h5>
+                                    <h5>Mô tả khuyến mãi</h5>
                                     <button
                                         className="close-btn"
                                         onClick={() => setShowDescModal(false)}
@@ -168,9 +172,7 @@ export default function PromotionsTable({
                                 </div>
 
                                 <div className="custom-modal-body">
-                                    <div
-                                        dangerouslySetInnerHTML={{ __html: selectedDesc }}
-                                    />
+                                    <div className="text-break" style={{ whiteSpace: "pre-wrap" }}>{selectedDesc}</div>
                                 </div>
 
                                 <div className="custom-modal-footer">
@@ -185,7 +187,6 @@ export default function PromotionsTable({
                         </div>
                     </>
                 )}
-            </table >
         </>
     );
 }

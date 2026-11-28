@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Modal } from "bootstrap/dist/js/bootstrap.bundle.min.js";
 import axios from "axios";
 
 import Category from "../../../components/admin/Categories/Category";
@@ -22,6 +23,7 @@ const splitLines = (text = "") =>
         .split("\n")
         .map(s => s.trim())
         .filter(Boolean);
+const emptyForm = { productName: "", shortDescription: "", longDescription: "", origin: "", images: [], userManual: "", cautionNotes: "" };
 
 const appendFiles = (formData, key, files = []) => {
     files.forEach(file => {
@@ -40,17 +42,9 @@ export default function FormCreate({ onProductAdded }) {
     const [variantsFromForm, setVariantsFromForm] = useState([]);
     const [inventoryDraft, setInventoryDraft] = useState({});
     const [isSaving, setIsSaving] = useState(false);
-
-
-    const [form, setForm] = useState({
-        productName: "",
-        shortDescription: "",
-        longDescription: "",
-        origin: "",
-        images: [],
-        userManual: "",
-        cautionNotes: "",
-    });
+    const [error, setError] = useState("");
+    const [formVersion, setFormVersion] = useState(0);
+    const [form, setForm] = useState(emptyForm);
 
     /* =========================================================================
        SUBMIT
@@ -140,12 +134,15 @@ export default function FormCreate({ onProductAdded }) {
 
         for (let i = 0; i < variantsFromForm.length; i++) {
             const v = variantsFromForm[i];
-            if (!v.sku) return `Biến thể ${i + 1}: SKU không được để trống`;
+            if (!v.variantName?.trim()) return `Biến thể ${i + 1}: Tên biến thể không được để trống`;
+            if (!v.sku?.trim()) return `Biến thể ${i + 1}: SKU không được để trống`;
+            const basePrice = v.prices?.find((price) => price.priceType === "base")?.price;
+            if (basePrice == null || basePrice === "" || !Number.isFinite(Number(basePrice)) || Number(basePrice) < 0) {
+                return `Biến thể ${i + 1}: Giá bán phải từ 0 trở lên`;
+            }
 
             if (!v.imageFile) return `Biến thể ${i + 1}: Chưa chọn hình ảnh`;
         }
-        console.log("Form data:", inventoryDraft);
-        console.log("ALL INVENTORIES:", Object.values(inventoryDraft));
 
         if (inventoryDraft) {
             for (const inv of Object.values(inventoryDraft)) {
@@ -172,10 +169,11 @@ export default function FormCreate({ onProductAdded }) {
         e.preventDefault();
 
         if (isSaving) return;
+        setError("");
 
         const errorMessage = validateForm();
         if (errorMessage) {
-            alert(errorMessage);
+            setError(errorMessage);
             return;
         }
 
@@ -215,11 +213,6 @@ export default function FormCreate({ onProductAdded }) {
                 }
             });
 
-            const safeInventory = Object.values(inventoryDraft).map(inv => ({
-                ...inv,
-                supplierId: inv.supplierId ? Number(inv.supplierId) : null,
-            }));
-
             // ===== VARIANTS + INVENTORY =====
             const variantsPayload = buildVariantsPayload(
                 variantsFromForm.map(v => ({
@@ -245,35 +238,25 @@ export default function FormCreate({ onProductAdded }) {
                 "cautionNotes",
                 JSON.stringify(splitLines(form.cautionNotes))
             );
-            for (let [key, value] of formData.entries()) {
-                console.log(
-                    key,
-                    value,
-                    value instanceof File,
-                    value?.size
-                );
-            }
-
             const res = await axios.post(
                 `${process.env.REACT_APP_API_URL}/products`,
                 formData
             );
 
-            /*             alert("Thêm sản phẩm thành công!");
-                        onProductAdded(res.data.data); */
+            onProductAdded?.(res.data?.data ?? res.data);
+            Modal.getInstance(document.getElementById("exampleModal"))?.hide();
+            setForm(emptyForm);
+            setCategoryId(null);
+            setStatusCreate(0);
+            setVariantsFromForm([]);
+            setInventoryDraft({});
+            setFormVersion((value) => value + 1);
 
         } catch (err) {
-            handleApiError(err);
+            const message = err.response?.data?.message;
+            setError(Array.isArray(message) ? message.join(". ") : message || "Không tạo được sản phẩm. Vui lòng thử lại.");
         } finally {
             setIsSaving(false);
-        }
-    };
-
-    const handleApiError = (err) => {
-        if (err.response) {
-            alert(err.response.data?.message || "Dữ liệu không hợp lệ");
-        } else {
-            alert(err.message || "Lỗi không xác định");
         }
     };
 
@@ -305,21 +288,24 @@ export default function FormCreate({ onProductAdded }) {
                 <div className="modal-content">
                     <div className="modal-header">
                         <h5 className="modal-title">Sản phẩm mới</h5>
-                        <a
+                        <button
+                            type="button"
                             className="btn-close"
+                            aria-label="Đóng tạo sản phẩm"
                             data-bs-dismiss="modal"
                             disabled={isSaving}
                         />
                     </div>
 
-                    <form onSubmit={onSubmit}>
+                    <form onSubmit={onSubmit} key={formVersion}>
                         <div className="modal-body">
                             <div className="row">
                                 {/* LEFT */}
-                                <div className="col-8">
+                                <div className="col-12 col-lg-8">
                                     <div className="mb-3">
-                                        <label className="form-label">Tên sản phẩm</label>
+                                        <label className="form-label" htmlFor="new-product-name">Tên sản phẩm</label>
                                         <input
+                                            id="new-product-name"
                                             className="form-control"
                                             value={form.productName}
                                             onChange={(e) =>
@@ -374,7 +360,7 @@ export default function FormCreate({ onProductAdded }) {
                                 </div>
 
                                 {/* RIGHT */}
-                                <div className="col-4">
+                                <div className="col-12 col-lg-4">
                                     <ProductImages form={form} setForm={setForm} />
 
                                     <div className="mb-3">
@@ -420,14 +406,15 @@ export default function FormCreate({ onProductAdded }) {
                         </div>
 
                         <div className="modal-footer">
-                            <a
+                            {error && <p role="alert" className="alert alert-danger w-100 mb-0">{error}</p>}
+                            <button
                                 type="button"
                                 className="btn btn-secondary"
                                 data-bs-dismiss="modal"
                                 disabled={isSaving}
                             >
                                 Đóng
-                            </a>
+                            </button>
                             <button
                                 type="submit"
                                 className="btn btn-primary"

@@ -7,7 +7,7 @@ import FormInventory from "../../../components/admin/FormInventory";
 import { useDebounce } from "../../../hooks/useDebounce";
 import { hasPermission } from "../../../utils/permission";
 import { getAuthInfo } from "../../../utils/getAuthInfo";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 const PLACEHOLDER_IMG = "https://placehold.co/120x120?text=No+Image";
 
 export default function ProductManagement() {
@@ -26,6 +26,8 @@ export default function ProductManagement() {
     const [limit, setLimit] = useState(10);
     const [loading, setLoading] = useState(false);
     const [err, setErr] = useState("");
+    const [revision, setRevision] = useState(0);
+    const [notice, setNotice] = useState("");
     const [selectedCatId, setSelectedCatId] = useState(
         catFromUrl ? Number(catFromUrl) : null
     );
@@ -82,8 +84,12 @@ export default function ProductManagement() {
                 );
 
                 // ✅ SỬA: dùng setProducts thay vì setItems
+                if (signal?.aborted) return;
+                if (page > Math.max(1, res?.meta?.last_page || 0)) {
+                    setPage(Math.max(1, res?.meta?.last_page || 0));
+                    return;
+                }
                 setProducts(res?.data ?? []);
-                console.log("RES:", res.data);
 
                 setMeta({
                     page: res?.meta?.page ?? 1,
@@ -93,10 +99,10 @@ export default function ProductManagement() {
                 });
             } catch (e) {
                 if (e.name !== "CanceledError" && e.code !== "ERR_CANCELED") {
-                    setErr(e?.message || "Đã có lỗi xảy ra");
+                    setErr("Không tải được danh sách sản phẩm.");
                 }
             } finally {
-                setLoading(false);
+                if (!signal?.aborted) setLoading(false);
             }
         },
         [page, limit, debouncedQ, selectedCatId, sort, filters]);
@@ -110,7 +116,7 @@ export default function ProductManagement() {
         return () => {
             controller.abort();
         };
-    }, [fetchProducts]);
+    }, [fetchProducts, revision]);
 
     const formatCurrency = (value) =>
         new Intl.NumberFormat("vi-VN", {
@@ -155,74 +161,26 @@ export default function ProductManagement() {
                 }
             );
 
-            setProducts((prev) => prev.filter((p) => p?.productId !== id));
-
-            setMeta((prev) =>
-                prev
-                    ? {
-                        ...prev,
-                        total: (prev.total || 1) - 1,
-                    }
-                    : prev
-            );
-
-            alert("Xóa thành công!");
+            setRevision((value) => value + 1);
+            setNotice("Đã xóa sản phẩm.");
         } catch (err) {
             console.error("Lỗi khi xóa sản phẩm:", err);
             alert("Xóa thất bại!");
         }
     };
 
-    const handleProductAdded = (newProduct) => {
-        setProducts((prev) => [newProduct, ...prev]);
-        setMeta((prev) =>
-            prev
-                ? {
-                    ...prev,
-                    total: (prev.total || 0) + 1,
-                }
-                : prev
-        );
+    const handleProductAdded = () => {
+        setPage(1);
+        setRevision((value) => value + 1);
+        setNotice("Đã tạo sản phẩm.");
     };
 
     return (
-        <div className="container-fluid mt-2">
-            <div className="d-flex justify-content-between" style={{ height: 45 }}>
-                <div>
-                    <button
-                        type="button"
-                        className="btn btn-primary me-2"
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModal"
-                    >
-                        Nhập vào
-                    </button>
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        style={{ width: "93.74px" }}
-                        data-bs-toggle="modal"
-                        data-bs-target="#exampleModal"
-                    >
-                        Xuất ra
-                    </button>
-                </div>
-
-                <div>
-                    <ol className="breadcrumb float-sm-end mb-0">
-                        <li className="breadcrumb-item">
-                            <a href="#">Home</a>
-                        </li>
-                        <li
-                            className="breadcrumb-item active"
-                            aria-current="page"
-                        >
-                            ProductManagement
-                        </li>
-                    </ol>
-                </div>
-
-                <div>
+        <div className="container-fluid p-3">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h1 className="h4 mb-0">Sản phẩm</h1>
+                <div className="d-flex flex-wrap gap-2">
+                    {hasPermission(["inventory.read"]) && <Link className="btn btn-outline-primary" to="/admin/ware-house">Nhập / xuất kho</Link>}
                     {hasPermission(["product.create"]) && (
                         <button
                             type="button"
@@ -237,16 +195,23 @@ export default function ProductManagement() {
             </div>
 
             <FormCreate onProductAdded={handleProductAdded} />
+            {notice && <p role="status" className="alert alert-success">{notice}</p>}
 
             <div className="card mb-4">
-                <div className="card-header row justify-content-between align-items-center">
-                    <div className="col-2">
-                        <h3 className="card-title mb-0">Danh sách sản phẩm</h3>
-                    </div>
-                    <div className="col-md-2">
+                <div className="card-header">
+                    <div className="d-flex flex-wrap align-items-center gap-2">
+                        <input
+                            type="search"
+                            className="form-control w-auto flex-grow-1"
+                            aria-label="Tìm sản phẩm"
+                            placeholder="Tìm sản phẩm…"
+                            value={q}
+                            onChange={(e) => { setQ(e.target.value); setPage(1); }}
+                        />
                         <button
-                            className="btn btn-outline-secondary mt-2"
+                            className="btn btn-outline-secondary"
                             onClick={() => {
+                                setQ("");
                                 setFilters({
                                     status: "",
                                     minPrice: "",
@@ -258,24 +223,10 @@ export default function ProductManagement() {
                                 setPage(1);
                             }}
                         >
-                            Reset filter
+                            Xóa bộ lọc
                         </button>
                     </div>
-                    <div className="col-6 d-flex justify-content-end">
-                        <input
-                            type="search"
-                            className="form-control w-50"
-                            placeholder="Search..."
-                            value={q}
-                            onChange={(e) => {
-                                setQ(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-
-                    </div>
-
-                    <div className="row g-2 mt-2 mb-2">
+                    <div className="row g-2 mt-2 mb-2" onChange={() => setPage(1)}>
 
                         {/* Status */}
                         <div className="col-md-2">
@@ -286,7 +237,7 @@ export default function ProductManagement() {
                                     setFilters(prev => ({ ...prev, status: e.target.value }))
                                 }
                             >
-                                <option value="">-- Trạng thái --</option>
+                                <option value="">Tất cả trạng thái</option>
                                 <option value="1">Mới</option>
                                 <option value="2">Nổi bật</option>
                                 <option value="4">Hiển thị</option>
@@ -359,39 +310,12 @@ export default function ProductManagement() {
 
                     </div>
 
-                    {meta && (
-                        <ul className="pagination pagination-sm float-end mb-0">
-                            <li className={`page-item ${meta.page <= 1 ? "disabled" : ""}`}>
-                                <button className="page-link" onClick={() => setPage(meta.page - 1)}>
-                                    «
-                                </button>
-                            </li>
-
-                            {[...Array(meta.last_page)].map((_, idx) => (
-                                <li key={idx} className={`page-item ${meta.page === idx + 1 ? "active" : ""}`}>
-                                    <button className="page-link" onClick={() => setPage(idx + 1)}>
-                                        {idx + 1}
-                                    </button>
-                                </li>
-                            ))}
-
-                            <li className={`page-item ${meta.page >= meta.last_page ? "disabled" : ""}`}>
-                                <button className="page-link" onClick={() => setPage(meta.page + 1)}>
-                                    »
-                                </button>
-                            </li>
-                        </ul>
-                    )}
-
                 </div>
 
-                <div className="card-body p-0">
+                <div className="card-body p-0 table-responsive" aria-busy={loading}>
                     <table className="table mb-0" role="table">
                         <thead>
                             <tr>
-                                <th style={{ width: 10 }}>
-                                    <input type="checkbox" />
-                                </th>
                                 <th
                                     style={{ width: 85 }}
                                     className="align-middle text-center"
@@ -404,12 +328,15 @@ export default function ProductManagement() {
                                 <th className="align-middle">Tồn kho</th>
                                 <th className="align-middle">Danh mục</th>
                                 <th className="align-middle">Ngày tạo</th>
-                                <th className="align-middle text-center">Actions</th>
+                                <th className="align-middle text-center">Thao tác</th>
                             </tr>
                         </thead>
 
                         <tbody>
-                            {products.length > 0 ? (
+                            {loading ? <tr><td colSpan={8} role="status" className="text-center py-4">Đang tải sản phẩm…</td></tr>
+                                : err ? <tr><td colSpan={8} role="alert" className="text-center py-4">{err}{" "}
+                                    <button className="btn btn-link p-0" onClick={() => setRevision((value) => value + 1)}>Thử lại</button></td></tr>
+                                    : products.length > 0 ? (
                                 products.map((p) => {
                                     const thumb =
                                         p.images?.find(img => img.isPrimary)?.imageUrl ??
@@ -445,9 +372,6 @@ export default function ProductManagement() {
                                             key={p?.productId}
                                             className={`align-middle ${((p.status & 4) === 0) ? "table-light" : ""}`}
                                         >
-                                            <td className="text-center">
-                                                <input type="checkbox" />
-                                            </td>
 
                                             {/* Ảnh */}
                                             <td className="text-center">
@@ -535,7 +459,7 @@ export default function ProductManagement() {
                                                             setIsOpen(true);
                                                         }}
                                                     >
-                                                        Edit
+                                                        Sửa
                                                     </button>
                                                 )}
 
@@ -544,7 +468,7 @@ export default function ProductManagement() {
                                                         className="btn btn-outline-danger btn-sm"
                                                         onClick={() => handleDelete(p?.productId)}
                                                     >
-                                                        Delete
+                                                        Xóa
                                                     </button>
                                                 )}
                                             </td>
@@ -553,7 +477,7 @@ export default function ProductManagement() {
                                 })
                             ) : (
                                 <tr>
-                                    <td colSpan="9" className="text-center py-3">
+                                    <td colSpan={8} className="text-center py-3">
                                         Không có sản phẩm
                                     </td>
                                 </tr>
@@ -561,41 +485,12 @@ export default function ProductManagement() {
                         </tbody>
                     </table>
 
-                    <div className="d-flex mx-4 mt-2 mb-2 align-items-center gap-2">
-                        <input
-                            className="form-check-input"
-                            type="checkbox"
-                            id="checkDefault"
-                        />
-                        <div className="dropdown">
-                            <button
-                                className="btn btn-light dropdown-toggle"
-                                type="button"
-                                data-bs-toggle="dropdown"
-                                aria-expanded="false"
-                            >
-                                Hành động hàng loạt
-                            </button>
-                            <ul className="dropdown-menu">
-                                <li>
-                                    <button className="dropdown-item">
-                                        Action
-                                    </button>
-                                </li>
-                                <li>
-                                    <button className="dropdown-item">
-                                        Another action
-                                    </button>
-                                </li>
-                                <li>
-                                    <button className="dropdown-item">
-                                        Something else here
-                                    </button>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
                 </div>
+                {!loading && !err && meta?.last_page > 1 && <nav className="card-footer d-flex justify-content-end align-items-center gap-2" aria-label="Phân trang sản phẩm">
+                    <button className="btn btn-outline-secondary btn-sm" disabled={meta.page <= 1} onClick={() => setPage(meta.page - 1)}>Trước</button>
+                    <span>Trang {meta.page} / {meta.last_page}</span>
+                    <button className="btn btn-outline-secondary btn-sm" disabled={meta.page >= meta.last_page} onClick={() => setPage(meta.page + 1)}>Sau</button>
+                </nav>}
             </div>
             <FormEdit
                 product={editProduct}
@@ -604,17 +499,9 @@ export default function ProductManagement() {
                     setIsOpen(false);
                     setEditProduct(null);
                 }}
-                onUpdated={(updated) => {
-                    if (!updated) return;
-
-                    setProducts(prev =>
-                        prev.map(p => {
-                            const oldId = p.productId;
-                            const newId = updated.productId;
-
-                            return oldId === newId ? updated : p;
-                        })
-                    );
+                onUpdated={() => {
+                    setRevision((value) => value + 1);
+                    setNotice("Đã cập nhật sản phẩm.");
                 }}
 
             />

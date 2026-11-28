@@ -8,23 +8,24 @@ export const ensureNumber = (v) => {
     return Number.isFinite(n) ? n : null;
 };
 
-export const extractPrices = (p) => {
-
+export const extractPrices = (p = []) => {
     const prices = [];
+    const base = p.find((price) => price.priceType === 'base');
+    const promo = p.find((price) => price.priceType === 'promo');
 
-    if (p[0].priceType === 'base') {
+    if (base && base.price !== '') {
         prices.push({
             priceType: "base",
-            price: Number(p[0].price)
+            price: Number(base.price)
         });
     }
 
-    if (p[1]?.priceType === 'promo') {
+    if (promo && promo.price !== '') {
         prices.push({
             priceType: "promo",
-            price: Number(p[1]?.price),
-            startAt: p[1]?.startAt || null,
-            endAt: p[1]?.endAt || null
+            price: Number(promo.price),
+            startAt: promo.startAt || null,
+            endAt: promo.endAt || null
         });
     }
 

@@ -1,21 +1,30 @@
-import React from 'react'
-import SidebarMenu from '../../components/admin/SidebarMenu';
-import Logo from '../../assets/admin/Logo.png'
 import { Link } from 'react-router-dom';
-export default function Sidebar() {
-  return (
-    <aside className="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
-      <div className="sidebar-brand">
-        <Link to="/admin/dashboard" className="brand-link">
-          <img src={Logo} alt="AdminLTE Logo" className="brand-image opacity-75 shadow" />
-        </Link>
-      </div>
-      <div className="sidebar-wrapper" data-overlayscrollbars="host">
-        <nav className="mt-2">
-          <SidebarMenu />
-        </nav>
-      </div>
-    </aside>
+import SidebarMenu from '../../components/admin/SidebarMenu';
+import Logo from '../../assets/admin/Logo.png';
 
-  )
+export default function Sidebar({ onClose }) {
+    return (
+        <aside className="kido-sidebar">
+            <div className="kido-sidebar-header">
+                <Link to="/admin/dashboard" className="kido-brand" onClick={onClose}>
+                    <span className="kido-brand-mark"><img src={Logo} alt="" /></span>
+                    <span><strong>KidoEdu</strong><small>Cổng quản trị</small></span>
+                </Link>
+                {onClose && (
+                    <button type="button" className="kido-icon-button kido-menu-close"
+                        aria-label="Đóng menu" onClick={onClose}>
+                        <i className="bi bi-x-lg" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+            <SidebarMenu onNavigate={onClose} />
+            <div className="kido-sidebar-footer">
+                <Link to="/" onClick={onClose}>
+                    <i className="bi bi-shop-window" aria-hidden="true" />
+                    <span>Về cửa hàng</span>
+                    <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                </Link>
+            </div>
+        </aside>
+    );
 }

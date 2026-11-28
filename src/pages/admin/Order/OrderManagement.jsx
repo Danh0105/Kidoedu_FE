@@ -6,6 +6,7 @@ import CreateOrderModal from "./CreateOrderModal";
 import "../../../components/admin/css/statusSelect.css";
 import { hasPermission } from "../../../utils/permission";
 import { getAuthInfo } from "../../../utils/getAuthInfo";
+import { useSearchParams } from "react-router-dom";
 import vietqr from '../../../assets/admin/vietqr.png';
 
 const API_BASE = process.env.REACT_APP_API_URL;
@@ -29,11 +30,14 @@ const ROW_STATUS_CLASS = {
     Completed: "table-success",
     Cancelled: "table-danger",
 };
+const orderLabels = { Pending: "Chờ xác nhận", Confirmed: "Đã xác nhận", Shipping: "Đang giao", Completed: "Hoàn tất", Cancelled: "Đã hủy" };
 
 /* ======================= Component ======================= */
 export default function OrderManager() {
+    const [searchParams] = useSearchParams();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [listError, setListError] = useState("");
     const [q, setQ] = useState(""); // search local
     const [showCreate, setShowCreate] = useState(false);
     const [page, setPage] = useState(1);
@@ -45,8 +49,8 @@ export default function OrderManager() {
         limit: 20,
     });
     const [filters, setFilters] = useState({
-        status: "",
-        paymentStatus: "",
+        status: searchParams.get("status") || "",
+        paymentStatus: searchParams.get("paymentStatus") || "",
         fromDate: "",
         toDate: "",
         minTotal: "",
@@ -55,9 +59,16 @@ export default function OrderManager() {
     const [showCostModal, setShowCostModal] = useState(false);
     const [confirmOrder, setConfirmOrder] = useState(null);
     const [costItems, setCostItems] = useState([]);
+    const [confirmPending, setConfirmPending] = useState(false);
+    const [confirmError, setConfirmError] = useState("");
     /* ======================= API ======================= */
-    const fetchOrders = async () => {
+    const updateFilter = (key, value) => {
+        setPage(1);
+        setFilters((current) => ({ ...current, [key]: value }));
+    };
+    const fetchOrders = async (signal) => {
         setLoading(true);
+        setListError("");
         try {
             const params = {
                 page,
@@ -70,8 +81,12 @@ export default function OrderManager() {
                 ...(filters.maxTotal !== "" && { max_total: Number(filters.maxTotal) }),
                 ...(q.trim() && { q: q.trim() }),
             };
-            const res = await axios.get(`${API_BASE}/orders`, { params });
-            console.log("API RESPONSE:", res.data);
+            const res = await axios.get(`${API_BASE}/orders`, { params, signal });
+            if (signal?.aborted) return;
+            if (page > Math.max(1, res?.data?.meta?.totalPages || 0)) {
+                setPage(Math.max(1, res?.data?.meta?.totalPages || 0));
+                return;
+            }
             setOrders(res?.data?.data || []);
 
             setMeta({
@@ -81,17 +96,21 @@ export default function OrderManager() {
                 limit: res?.data?.meta?.limit || 20,
             });
         } catch (err) {
-            console.error(err);
+            if (!signal?.aborted) setListError("Không tải được danh sách đơn hàng.");
         } finally {
-            setLoading(false);
+            if (!signal?.aborted) setLoading(false);
         }
     };
     useEffect(() => {
+        const controller = new AbortController();
         const timeout = setTimeout(() => {
-            fetchOrders();
+            fetchOrders(controller.signal);
         }, 400);
 
-        return () => clearTimeout(timeout);
+        return () => {
+            clearTimeout(timeout);
+            controller.abort();
+        };
     }, [page, filters, q]);
 
 
@@ -101,16 +120,17 @@ export default function OrderManager() {
 
         try {
             await axios.delete(`${API_BASE}/orders/${id}`);
-            setOrders((prev) => prev.filter((o) => o.orderId !== id));
+            await fetchOrders();
         } catch (err) {
             console.error("Lỗi xoá đơn:", err);
-            alert(err.response?.data.message);
+            alert(err.response?.data?.message || "Không xóa được đơn hàng.");
         }
     };
 
     const updateStatus = async (id, status) => {
 
         if (status === "Confirmed") {
+            setConfirmError("");
 
             try {
 
@@ -131,13 +151,11 @@ export default function OrderManager() {
                             batches: res.data,
                             unitCost: res.data?.[0]?.unit_cost || 0,
                             batchId: res.data?.[0]?.batch_id || null,
-                            productName: i.variant.product.productName,
-                            variantName: i.variant.variantName
+                            productName: i.variant?.product?.productName || "",
+                            variantName: i.variant?.variantName || `Biến thể #${i.variantId}`
                         };
                     })
                 );
-                console.log("Order items for cost modal:", order);
-
                 setCostItems(items);
                 setConfirmOrder(order);
                 setShowCostModal(true);
@@ -154,11 +172,11 @@ export default function OrderManager() {
 
         try {
 
-            const adminId = getAuthInfo();
+            const adminId = getAuthInfo()?.sub;
 
             await axios.patch(`${API_BASE}/orders/${id}/status`, {
                 status,
-                adminId: adminId.role.id,
+                adminId,
             });
 
             setOrders(prev =>
@@ -174,10 +192,13 @@ export default function OrderManager() {
         }
     };
     const submitConfirmOrder = async () => {
+        if (confirmPending || !costItems.length || costItems.some((item) => !item.batchId)) return;
+        setConfirmPending(true);
+        setConfirmError("");
         try {
 
             await axios.post(`${API_BASE}/orders/confirm/${confirmOrder.orderId}`, {
-                items: costItems
+                items: costItems.map(({ variantId, quantity, batchId }) => ({ variantId, quantity, batchId })),
             });
 
             setOrders(prev =>
@@ -193,8 +214,11 @@ export default function OrderManager() {
 
         } catch (err) {
 
-            alert(err.response?.data?.message || "Xác nhận đơn thất bại");
+            const message = err.response?.data?.message;
+            setConfirmError(Array.isArray(message) ? message.join(". ") : message || "Không xác nhận được đơn.");
 
+        } finally {
+            setConfirmPending(false);
         }
     };
 
@@ -207,16 +231,9 @@ export default function OrderManager() {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [showModal, setShowModal] = useState(false);
 
-    const openDetail = async (order) => {
-        try {
-            console.log(order);
-
-            setSelectedOrder(order);
-            setShowModal(true);
-        } catch (err) {
-            console.error("Lỗi tải chi tiết đơn:", err);
-            alert("Không thể tải chi tiết đơn hàng!");
-        }
+    const openDetail = (order) => {
+        setSelectedOrder(order);
+        setShowModal(true);
     };
 
     const closeDetail = () => {
@@ -275,7 +292,7 @@ export default function OrderManager() {
             <div className="card-body">
 
                 {/* Header */}
-                <div className="d-flex justify-content-between align-items-center mb-4">
+                <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                     <button
                         className="btn btn-success"
                         onClick={() => setShowCreate(true)}
@@ -283,72 +300,99 @@ export default function OrderManager() {
                         + Tạo đơn hàng
                     </button>
 
-                    <div className="d-flex gap-2 align-items-center">
+                    <div className="kido-order-filters">
+                        <label>Tìm kiếm
                         <input
+                            type="search"
+                            aria-label="Tìm kiếm đơn hàng"
                             className="form-control"
-                            style={{ width: 260 }}
-                            placeholder="Tìm kiếm đơn hàng"
+                            placeholder="Mã đơn, khách hàng"
                             value={q}
-                            onChange={(e) => setQ(e.target.value)}
+                            onChange={(e) => { setQ(e.target.value); setPage(1); }}
                         />
+                        </label>
 
 
 
+                        <label>Trạng thái đơn
+                        <select className="form-select" aria-label="Trạng thái đơn hàng"
+                            value={filters.status} onChange={(e) => updateFilter("status", e.target.value)}>
+                            <option value="">Tất cả</option>
+                            {Object.entries(orderLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
+                        </select>
+                        </label>
+                        <label>Thanh toán
                         <select
+                            aria-label="Trạng thái thanh toán"
                             className="form-select"
-                            style={{ width: 200 }}
                             value={filters.paymentStatus}
                             onChange={(e) =>
-                                setFilters(prev => ({ ...prev, paymentStatus: e.target.value }))
+                                updateFilter("paymentStatus", e.target.value)
                             }
                         >
-                            <option value="">Tất cả thanh toán</option>
+                            <option value="">Tất cả</option>
                             <option value="Pending">Chờ thanh toán</option>
                             <option value="Paid">Đã thanh toán</option>
                             <option value="Failed">Thất bại</option>
                             <option value="Expired">Hết hạn</option>
                         </select>
+                        </label>
+                        <label>Từ ngày
                         <input
                             type="date"
+                            aria-label="Từ ngày"
                             className="form-control"
                             value={filters.fromDate}
                             onChange={(e) =>
-                                setFilters(prev => ({ ...prev, fromDate: e.target.value }))
+                                updateFilter("fromDate", e.target.value)
                             }
                         />
+                        </label>
 
+                        <label>Đến ngày
                         <input
                             type="date"
+                            aria-label="Đến ngày"
                             className="form-control"
                             value={filters.toDate}
                             onChange={(e) =>
-                                setFilters(prev => ({ ...prev, toDate: e.target.value }))
+                                updateFilter("toDate", e.target.value)
                             }
                         />
+                        </label>
 
+                        <label>Tổng tiền từ
                         <input
                             type="number"
+                            aria-label="Tổng tiền từ"
+                            min={0}
                             className="form-control"
-                            placeholder="Tổng tiền từ"
+                            placeholder="₫"
                             value={filters.minTotal}
                             onChange={(e) =>
-                                setFilters(prev => ({ ...prev, minTotal: e.target.value }))
+                                updateFilter("minTotal", e.target.value)
                             }
                         />
+                        </label>
 
+                        <label>Tổng tiền đến
                         <input
                             type="number"
+                            aria-label="Tổng tiền đến"
+                            min={0}
                             className="form-control"
-                            placeholder="Tổng tiền đến"
+                            placeholder="₫"
                             value={filters.maxTotal}
                             onChange={(e) =>
-                                setFilters(prev => ({ ...prev, maxTotal: e.target.value }))
+                                updateFilter("maxTotal", e.target.value)
                             }
                         />
+                        </label>
                         <button
                             className="btn btn-outline-secondary"
                             onClick={() => {
                                 setQ("");
+                                setPage(1);
                                 setFilters({
                                     status: "",
                                     paymentStatus: "",
@@ -359,7 +403,7 @@ export default function OrderManager() {
                                 });
                             }}
                         >
-                            Reset
+                            Xóa bộ lọc
                         </button>
 
                     </div>
@@ -368,51 +412,7 @@ export default function OrderManager() {
 
                 {/* Table */}
                 <div className="table-responsive">
-                    <nav aria-label="Page navigation example">
-
-                        <ul className="pagination justify-content-end">
-
-                            {/* Previous */}
-                            <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
-                                <button
-                                    className="page-link"
-                                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                                >
-                                    Previous
-                                </button>
-                            </li>
-
-                            {/* Page numbers */}
-                            {Array.from({ length: meta?.totalPages || 0 }).map((_, i) => (
-                                <li
-                                    key={i}
-                                    className={`page-item ${page === i + 1 ? "active" : ""}`}
-                                >
-                                    <button
-                                        className="page-link"
-                                        onClick={() => setPage(i + 1)}
-                                    >
-                                        {i + 1}
-                                    </button>
-                                </li>
-                            ))}
-
-                            {/* Next */}
-                            <li className={`page-item ${page === meta.totalPages ? "disabled" : ""}`}>
-                                <button
-                                    className="page-link"
-                                    onClick={() =>
-                                        setPage(p => Math.min(meta.totalPages, p + 1))
-                                    }
-                                >
-                                    Next
-                                </button>
-                            </li>
-
-                        </ul>
-                    </nav>
-
-                    <table className="table align-middle table-hover">
+                    <table className="table align-middle table-hover kido-orders-table">
                         <thead className="table-light">
                             <tr>
                                 <th>Mã đơn</th>
@@ -421,9 +421,9 @@ export default function OrderManager() {
                                 <th>SĐT</th> */}
                                 <th>Ngày đặt</th>
                                 <th>Trạng thái</th>
-                                <th>Payment Method</th>
-                                <th>Payment Status</th>
-                                <th>Discount</th>
+                                <th>Phương thức</th>
+                                <th>Thanh toán</th>
+                                <th>Giảm giá</th>
                                 <th className="text-end">Tổng tiền</th>
                                 <th className="text-center">Thao tác</th>
                             </tr>
@@ -432,21 +432,24 @@ export default function OrderManager() {
                         <tbody>
                             {loading && (
                                 <tr>
-                                    <td colSpan={8} className="text-center py-4">
+                                    <td colSpan={9} className="text-center py-4" role="status">
                                         Đang tải...
                                     </td>
                                 </tr>
                             )}
 
-                            {!loading && orders.length === 0 && (
+                            {!loading && listError && <tr><td colSpan={9} className="text-center py-4" role="alert">
+                                {listError} <button type="button" className="btn btn-link p-0" onClick={() => fetchOrders()}>Thử lại</button>
+                            </td></tr>}
+                            {!loading && !listError && orders.length === 0 && (
                                 <tr>
-                                    <td colSpan={8} className="text-center py-4">
+                                    <td colSpan={9} className="text-center py-4">
                                         Không có đơn hàng nào.
                                     </td>
                                 </tr>
                             )}
 
-                            {!loading &&
+                            {!loading && !listError &&
                                 orders.map((o) => (
                                     <tr
                                         key={o.orderId}
@@ -454,22 +457,13 @@ export default function OrderManager() {
                                     >
 
                                         <td>
-                                            {o.user.customerType === "business" ? (
-                                                <a
-                                                    className="text-decoration-none fw-semibold text-danger"
-                                                    onClick={() => openDetail(o)}
-                                                >
-                                                    {buildOrderCode(o.orderId)}
-                                                </a>
-                                            ) : (
                                                 <button
-                                                    className="btn btn-link p-0 fw-semibold"
+                                                    className={`btn btn-link p-0 fw-semibold ${o.user?.customerType === "business" ? "text-danger" : ""}`}
                                                     onClick={() => openDetail(o)}
                                                     style={{ textDecoration: "none" }}
                                                 >
                                                     {buildOrderCode(o.orderId)}
                                                 </button>
-                                            )}
                                         </td>
 
 
@@ -487,17 +481,14 @@ export default function OrderManager() {
                                             {hasPermission(["order.update"]) ? (
                                                 <select
                                                     className="form-select status-select"
+                                                    aria-label={`Trạng thái ${buildOrderCode(o.orderId)}`}
                                                     value={o.status}
                                                     onChange={(e) => updateStatus(o.orderId, e.target.value)}
                                                 >
-                                                    <option value="Pending" className="opt-pending">Pending</option>
-                                                    <option value="Confirmed" className="opt-confirmed">Confirmed</option>
-                                                    <option value="Shipping" className="opt-shipping">Shipping</option>
-                                                    <option value="Completed" className="opt-completed">Completed</option>
-                                                    <option value="Cancelled" className="opt-cancelled">Cancelled</option>
+                                                    {Object.entries(orderLabels).map(([key, label]) => <option key={key} value={key} className={`opt-${key.toLowerCase()}`}>{label}</option>)}
                                                 </select>
                                             ) : (
-                                                <span>{o.status}</span>
+                                                <span>{orderLabels[o.status] || o.status}</span>
                                             )}
                                         </td>
 
@@ -528,12 +519,12 @@ export default function OrderManager() {
                                                     {o.promotion.name}
                                                 </span>
                                             ) : (
-                                                <span className="badge bg-secondary">No Discount</span>
+                                                <span>{o.discountAmount > 0 ? formatCurrency(o.discountAmount) : "—"}</span>
                                             )}
                                         </td>
 
                                         <td className="text-end fw-semibold">
-                                            {formatCurrency(o.subtotal)}
+                                            {formatCurrency(o.totalAmount ?? o.subtotal)}
                                         </td>
 
 
@@ -558,52 +549,14 @@ export default function OrderManager() {
                                 ))}
                         </tbody>
                     </table>
-                    {/* Pagination */}
-
-                    <nav aria-label="Page navigation example">
-                        <ul className="pagination justify-content-end">
-
-                            {/* Previous */}
-                            <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
-                                <button
-                                    className="page-link"
-                                    onClick={() => setPage(p => Math.max(1, p - 1))}
-                                >
-                                    Previous
-                                </button>
-                            </li>
-
-                            {/* Page numbers */}
-                            {Array.from({ length: meta?.totalPages || 0 }).map((_, i) => (
-                                <li
-                                    key={i}
-                                    className={`page-item ${page === i + 1 ? "active" : ""}`}
-                                >
-                                    <button
-                                        className="page-link"
-                                        onClick={() => setPage(i + 1)}
-                                    >
-                                        {i + 1}
-                                    </button>
-                                </li>
-                            ))}
-
-                            {/* Next */}
-                            <li className={`page-item ${page === meta.totalPages ? "disabled" : ""}`}>
-                                <button
-                                    className="page-link"
-                                    onClick={() =>
-                                        setPage(p => Math.min(meta.totalPages, p + 1))
-                                    }
-                                >
-                                    Next
-                                </button>
-                            </li>
-
-                        </ul>
-                    </nav>
-
                 </div>
+                {!listError && meta.totalPages > 1 && <nav aria-label="Phân trang đơn hàng" className="d-flex gap-2 justify-content-end align-items-center">
+                    <button type="button" className="btn btn-outline-secondary" disabled={page <= 1}
+                        onClick={() => setPage((current) => current - 1)}>Trước</button>
+                    <span>Trang {page} / {meta.totalPages}</span>
+                    <button type="button" className="btn btn-outline-secondary" disabled={page >= meta.totalPages}
+                        onClick={() => setPage((current) => current + 1)}>Sau</button>
+                </nav>}
                 <OrderDetailModal
                     show={showModal}
                     onClose={closeDetail}
@@ -614,13 +567,14 @@ export default function OrderManager() {
                     onClose={closeExportSlip}
                     order={exportOrder}
                 />
-                <CreateOrderModal
+                {showCreate && <CreateOrderModal
                     show={showCreate}
                     onClose={() => setShowCreate(false)}
-                    onCreated={(newOrder) => {
-                        setOrders((prev) => [newOrder, ...prev]);
+                    onCreated={() => {
+                        if (page === 1) fetchOrders();
+                        else setPage(1);
                     }}
-                />
+                />}
                 {showCostModal && (
 
                     <div className="modal fade show" style={{ display: "block" }}>
@@ -634,6 +588,8 @@ export default function OrderManager() {
 
                                     <button
                                         className="btn-close"
+                                        aria-label="Đóng xác nhận đơn"
+                                        disabled={confirmPending}
                                         onClick={() => setShowCostModal(false)}
                                     />
                                 </div>
@@ -665,25 +621,20 @@ export default function OrderManager() {
 
                                                         <select
                                                             className="form-select"
-                                                            value={item.batchId}
+                                                            aria-label={`Lô cho ${item.variantName}`}
+                                                            disabled={confirmPending}
+                                                            value={item.batchId ?? ""}
                                                             onChange={(e) => {
-
                                                                 const batchId = Number(e.target.value);
-                                                                const batch = item.batches.find(b => b.batch_id === batchId);
-
-                                                                setCostItems(prev => {
-                                                                    const copy = [...prev];
-                                                                    copy[index].batchId = batchId;
-                                                                    copy[index].unitCost = batch.unit_cost;
-                                                                    return copy;
-                                                                });
-
+                                                                if (batchId) setCostItems((current) => current.map((row, rowIndex) =>
+                                                                    rowIndex === index ? { ...row, batchId } : row));
                                                             }}
                                                         >
+                                                            {!item.batches.length && <option value="">Không có lô còn tồn</option>}
                                                             {item.batches.map(b => (
                                                                 <option key={b.batch_id} value={b.batch_id}>
                                                                     {Number(b.unit_cost).toLocaleString("vi-VN")} đ
-                                                                    (Tồn: {b.remaining_quantity})
+                                                                    · {b.warehouse_name || "Kho chưa xác định"} · Tồn {b.remaining_quantity}
                                                                 </option>
                                                             ))}
                                                         </select>
@@ -699,9 +650,11 @@ export default function OrderManager() {
                                 </div>
 
                                 <div className="modal-footer">
+                                    {confirmError && <p role="alert" className="alert alert-danger w-100 mb-0">{confirmError}</p>}
 
                                     <button
                                         className="btn btn-secondary"
+                                        disabled={confirmPending}
                                         onClick={() => setShowCostModal(false)}
                                     >
                                         Huỷ
@@ -709,9 +662,10 @@ export default function OrderManager() {
 
                                     <button
                                         className="btn btn-success"
+                                        disabled={confirmPending || !costItems.length || costItems.some((item) => !item.batchId)}
                                         onClick={submitConfirmOrder}
                                     >
-                                        Xác nhận đơn
+                                        {confirmPending ? "Đang xác nhận…" : "Xác nhận đơn"}
                                     </button>
 
                                 </div>

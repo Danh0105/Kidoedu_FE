@@ -6,8 +6,20 @@ import PromotionBannerTab from './PromotionBannerTab';
 export default function CouponManagement() {
     const [activeTab, setActiveTab] = useState('promotion');
     const [data, setData] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
-    const load = () => getPromotions().then(setData);
+    const load = async () => {
+        setLoading(true);
+        setError(false);
+        try {
+            setData(await getPromotions());
+        } catch {
+            setError(true);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
         load();
@@ -23,7 +35,7 @@ export default function CouponManagement() {
                         className={`nav-link ${activeTab === 'promotion' ? 'active' : ''}`}
                         onClick={() => setActiveTab('promotion')}
                     >
-                        🎯 Quản lý khuyến mãi
+                        Quản lý khuyến mãi
                     </button>
                 </li>
 
@@ -32,17 +44,20 @@ export default function CouponManagement() {
                         className={`nav-link ${activeTab === 'banner' ? 'active' : ''}`}
                         onClick={() => setActiveTab('banner')}
                     >
-                        🖼️ Banner khuyến mãi
+                        Banner khuyến mãi
                     </button>
                 </li>
             </ul>
 
             {/* Content */}
-            {activeTab === 'promotion' && (
+            {loading && <p role="status">Đang tải khuyến mãi…</p>}
+            {error && <p className="alert alert-danger" role="alert">Không tải được danh sách khuyến mãi.{' '}
+                <button type="button" className="btn btn-link p-0" onClick={load}>Thử lại</button></p>}
+            {!error && activeTab === 'promotion' && (
                 <PromotionTab data={data} reload={load} />
             )}
 
-            {activeTab === 'banner' && (
+            {!error && !loading && activeTab === 'banner' && (
                 <PromotionBannerTab promotions={data} />
             )}
         </div>

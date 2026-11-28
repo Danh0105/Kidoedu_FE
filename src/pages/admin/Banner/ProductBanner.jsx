@@ -7,11 +7,18 @@ const API = process.env.REACT_APP_API_URL;
 export default function ProductBanner() {
     const [banners, setBanners] = useState([]);
     const [currentId, setCurrentId] = useState(null);
+    const [error, setError] = useState("");
+    const [uploading, setUploading] = useState(false);
+    const [notice, setNotice] = useState("");
 
     // Load danh sách banner
     const loadBanners = async () => {
-        const res = await axios.get(`${API}/banners`);
-        setBanners(res.data || []);
+        try {
+            const res = await axios.get(`${API}/banners`);
+            setBanners(res.data || []);
+        } catch {
+            setError("Không tải được banner sản phẩm.");
+        }
     };
 
     useEffect(() => {
@@ -21,49 +28,54 @@ export default function ProductBanner() {
     const getBanner = (id) => banners?.find((b) => b.id === id);
 
     const openUploadFor = (id) => {
+        if (uploading) return;
         setCurrentId(id);
         document.getElementById("bannerInputP").click();
     };
 
     const uploadImage = async (e) => {
         const file = e.target.files[0];
-        if (!file || !currentId) return;
+        if (!file || !currentId || uploading) return;
+        const input = e.target;
+        setError("");
+        setNotice("");
+        setUploading(true);
 
         const form = new FormData();
         form.append("image", file);
-        console.log(currentId);
-
-        await axios.patch(`${API}/banners/${currentId}`, form, {
-            headers: { "Content-Type": "multipart/form-data" },
-        });
-
-        await loadBanners();
-
-        // Reset input file
-        e.target.value = "";
-        setCurrentId(null);
+        try {
+            await axios.patch(`${API}/banners/${currentId}`, form);
+            setNotice("Đã cập nhật banner.");
+            await loadBanners();
+        } catch {
+            setError("Không tải ảnh lên được. Vui lòng thử lại.");
+        } finally {
+            input.value = "";
+            setCurrentId(null);
+            setUploading(false);
+        }
     };
 
     return (
         <div className="product-banner-layout mt-4">
+            {uploading && <p role="status">Đang tải ảnh lên…</p>}
+            {notice && <p className="alert alert-success" role="status">{notice}</p>}
+            {error && <p className="alert alert-danger" role="alert">{error}</p>}
 
             <input
                 id="bannerInputP"
                 type="file"
+                accept="image/*"
                 className="d-none"
-                onChange={(e) => {
-                    console.log("File selected:", e.target.files[0]);
-                    uploadImage(e);
-                }}
+                onChange={uploadImage}
             />
 
-            <div className="d-flex justify-content-center gap-5">
+            <div className="d-flex flex-wrap justify-content-center gap-4">
                 <ProductCard
                     getBanner={getBanner}
                     openUploadFor={openUploadFor}
                     API={API}
                 />
-                ``
 
                 <ProductDetail
                     getBanner={getBanner}

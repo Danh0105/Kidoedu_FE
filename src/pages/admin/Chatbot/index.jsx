@@ -12,7 +12,12 @@ export default function ChatbotScriptManager() {
     const [script, setScript] = useState({});
     const [activeKey, setActiveKey] = useState(null);
     const [previewKey, setPreviewKey] = useState(null);
+    const [previewVersion, setPreviewVersion] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [notice, setNotice] = useState("");
+    const [newKey, setNewKey] = useState("");
+    const [busy, setBusy] = useState(false);
 
     /* ---------- Load nodes from backend ---------- */
     useEffect(() => {
@@ -21,6 +26,8 @@ export default function ChatbotScriptManager() {
 
     const loadNodes = async () => {
         setLoading(true);
+        setError("");
+        try {
         const res = await api.get("/nodes");
 
         const mapped = {};
@@ -32,7 +39,7 @@ export default function ChatbotScriptManager() {
                 key: n.key,
                 text: n.content,
                 isStart: n.isStart,
-                options: n.options.map((o) => ({
+                options: (n.options || []).map((o) => ({
                     id: o.id,
                     label: o.label,
                     next: o.nextNodeKey,
@@ -45,25 +52,53 @@ export default function ChatbotScriptManager() {
         setScript(mapped);
         setActiveKey(startKey || Object.keys(mapped)[0]);
         setPreviewKey(startKey || Object.keys(mapped)[0]);
-        setLoading(false);
+        } catch {
+            setError("Không tải được kịch bản chatbot.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const nodes = useMemo(() => Object.values(script), [script]);
     const activeNode = script[activeKey];
 
     /* ---------- NODE CRUD ---------- */
-    const updateNode = async (updated) => {
+    const updateLocalNode = (updated) => {
         setScript((prev) => ({ ...prev, [updated.key]: updated }));
-
-        await api.put(`/nodes/${updated.id}`, {
-            content: updated.text,
-        });
     };
 
-    const addNode = async () => {
-        const key = prompt("Nhập key node mới:");
-        if (!key || script[key]) return;
+    const runMutation = async (mutate, fallback) => {
+        if (busy) return;
+        setBusy(true);
+        setError("");
+        setNotice("");
+        try {
+            await mutate();
+        } catch (requestError) {
+            const message = requestError.response?.data?.message;
+            setError(Array.isArray(message) ? message.join(". ") : message || fallback);
+        } finally {
+            setBusy(false);
+        }
+    };
 
+    const updateNode = (updated) => {
+        return runMutation(async () => {
+            await api.put(`/nodes/${updated.id}`, { content: updated.text });
+            updateLocalNode(updated);
+            setNotice("Đã lưu nội dung.");
+        }, "Không lưu được nội dung.");
+    };
+
+    const addNode = (event) => {
+        event.preventDefault();
+        const key = newKey.trim();
+        if (!key || Object.hasOwn(script, key)) {
+            setError("Nhập mã bước mới chưa được sử dụng.");
+            return;
+        }
+
+        return runMutation(async () => {
         const res = await api.post("/nodes", {
             key,
             content: "",
@@ -80,68 +115,95 @@ export default function ChatbotScriptManager() {
         }));
 
         setActiveKey(key);
+        setNewKey("");
+        setNotice("Đã thêm bước.");
+        if (!previewKey) setPreviewKey(key);
+        }, "Không thêm được bước.");
     };
 
-    const deleteNode = async (key) => {
-        if (!window.confirm("Xóa node này?")) return;
+    const deleteNode = (key) => {
+        if (!window.confirm(`Xóa bước “${key}”?`)) return;
 
+        return runMutation(async () => {
         await api.delete(`/nodes/${script[key].id}`);
 
+        const nextKey = Object.keys(script).find((candidate) => candidate !== key) || null;
         setScript((prev) => {
             const clone = { ...prev };
             delete clone[key];
             return clone;
         });
 
-        setActiveKey(Object.keys(script)[0] || null);
+        setActiveKey(nextKey);
+        if (previewKey === key) setPreviewKey(nextKey);
+        setPreviewVersion((version) => version + 1);
+        setNotice("Đã xóa bước.");
+        }, "Không xóa được bước.");
     };
 
-    if (loading) return <div className="p-3">Loading...</div>;
+    if (loading) return <div className="p-3" role="status">Đang tải kịch bản…</div>;
+    if (error && !nodes.length && error === "Không tải được kịch bản chatbot.") return <div className="p-3 alert alert-danger" role="alert">
+        {error} <button className="btn btn-link p-0" onClick={loadNodes}>Thử lại</button>
+    </div>;
 
     return (
         <div className="container-fluid py-3">
+            {notice && <p className="alert alert-success" role="status">{notice}</p>}
+            {error && <p className="alert alert-danger" role="alert">{error}</p>}
             <div className="row g-3">
                 {/* ================= SIDEBAR ================= */}
-                <div className="col-3">
+                <div className="col-12 col-xl-3">
                     <div className="border rounded p-2 h-100">
-                        <h6 className="fw-bold">📂 Node kịch bản</h6>
+                        <h6 className="fw-bold">Các bước trong kịch bản</h6>
                         <ul className="list-group mb-2">
                             {nodes.map((n) => (
-                                <li
-                                    key={n.key}
+                                <li key={n.key} className="list-group-item p-0 border-0"><button type="button"
                                     className={`list-group-item list-group-item-action ${activeKey === n.key ? "active" : ""
                                         }`}
+                                    aria-pressed={activeKey === n.key}
+                                    disabled={busy}
                                     onClick={() => setActiveKey(n.key)}
                                     style={{ cursor: "pointer" }}
                                 >
-                                    {n.key}
-                                </li>
+                                    {n.key}{n.isStart ? " · Bắt đầu" : ""}
+                                </button></li>
                             ))}
                         </ul>
-                        <button className="btn btn-sm btn-primary w-100" onClick={addNode}>
-                            ➕ Thêm node
-                        </button>
+                        <form onSubmit={addNode}>
+                            <label className="form-label w-100">Mã bước mới
+                                <input className="form-control" value={newKey} onChange={(event) => setNewKey(event.target.value)} required disabled={busy} />
+                            </label>
+                            <button type="submit" className="btn btn-sm btn-primary w-100" disabled={busy}>Thêm bước</button>
+                        </form>
                     </div>
                 </div>
 
                 {/* ================= EDITOR ================= */}
-                <div className="col-5">
+                <div className="col-12 col-xl-5">
                     {activeNode && (
                         <NodeEditor
+                            key={activeNode.key}
                             node={activeNode}
                             allKeys={Object.keys(script)}
-                            onChange={updateNode}
+                            onSave={updateNode}
+                            onChange={updateLocalNode}
+                            runMutation={runMutation}
+                            busy={busy}
                             onDelete={deleteNode}
                         />
                     )}
                 </div>
 
                 {/* ================= PREVIEW ================= */}
-                <div className="col-4">
+                <div className="col-12 col-xl-4">
                     <ChatbotPreview
+                        key={previewVersion}
                         script={script}
                         startKey={previewKey}
-                        onRestart={() => setPreviewKey(activeKey)}
+                        onRestart={() => {
+                            setPreviewKey(activeKey || previewKey);
+                            setPreviewVersion((version) => version + 1);
+                        }}
                     />
                 </div>
             </div>
@@ -150,23 +212,24 @@ export default function ChatbotScriptManager() {
 }
 
 /* ================== NODE EDITOR ================== */
-function NodeEditor({ node, allKeys, onChange, onDelete }) {
-    const updateOption = async (index, field, value) => {
+function NodeEditor({ node, allKeys, onChange, onDelete, onSave, runMutation, busy }) {
+    const [draft, setDraft] = useState(node.text);
+    const updateOption = (index, field, value) => runMutation(async () => {
         const opt = node.options[index];
+        if (opt[field] === value) return;
 
         const updatedOptions = node.options.map((o, i) =>
             i === index ? { ...o, [field]: value } : o
         );
 
-        onChange({ ...node, options: updatedOptions });
-
         await api.put(`/options/${opt.id}`, {
             label: field === "label" ? value : opt.label,
             nextNodeKey: field === "next" ? value : opt.next,
         });
-    };
+        onChange({ ...node, options: updatedOptions });
+    }, "Không lưu được lựa chọn.");
 
-    const addOption = async () => {
+    const addOption = () => runMutation(async () => {
         const res = await api.post("/options", {
             nodeId: node.id,
             label: "Option mới",
@@ -185,9 +248,9 @@ function NodeEditor({ node, allKeys, onChange, onDelete }) {
                 },
             ],
         });
-    };
+    }, "Không thêm được lựa chọn.");
 
-    const removeOption = async (i) => {
+    const removeOption = (i) => runMutation(async () => {
         const opt = node.options[i];
         await api.delete(`/options/${opt.id}`);
 
@@ -195,17 +258,18 @@ function NodeEditor({ node, allKeys, onChange, onDelete }) {
             ...node,
             options: node.options.filter((_, idx) => idx !== i),
         });
-    };
+    }, "Không xóa được lựa chọn.");
 
     return (
         <div className="border rounded p-3 h-100">
             <div className="d-flex justify-content-between align-items-center">
-                <h6 className="fw-bold">✏️ Chỉnh sửa node</h6>
+                <h6 className="fw-bold">Chỉnh sửa bước</h6>
                 <button
                     className="btn btn-sm btn-outline-danger"
+                    disabled={busy}
                     onClick={() => onDelete(node.key)}
                 >
-                    🗑 Xóa
+                    Xóa bước
                 </button>
             </div>
 
@@ -215,26 +279,30 @@ function NodeEditor({ node, allKeys, onChange, onDelete }) {
             </div>
 
             <div className="mb-3">
-                <label className="form-label">Nội dung bot</label>
+                <label htmlFor="chatbot-step-content" className="form-label">Nội dung bot</label>
                 <textarea
+                    id="chatbot-step-content"
                     className="form-control"
                     rows={4}
-                    value={node.text}
-                    onChange={(e) =>
-                        onChange({ ...node, text: e.target.value })
-                    }
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
                 />
+                <button type="button" className="btn btn-primary btn-sm mt-2" disabled={busy || draft === node.text}
+                    onClick={() => onSave({ ...node, text: draft })}>Lưu nội dung</button>
             </div>
 
-            <h6>Options</h6>
+            <h6>Lựa chọn trả lời</h6>
             {node.options.map((opt, i) => (
                 <div key={opt.id} className="row g-2 align-items-center mb-2">
                     <div className="col-5">
                         <input
                             className="form-control"
-                            placeholder="Label"
-                            value={opt.label}
-                            onChange={(e) =>
+                            aria-label={`Nội dung lựa chọn ${i + 1}`}
+                            placeholder="Nội dung lựa chọn"
+                            key={opt.label}
+                            defaultValue={opt.label}
+                            disabled={busy}
+                            onBlur={(e) =>
                                 updateOption(i, "label", e.target.value)
                             }
                         />
@@ -242,6 +310,8 @@ function NodeEditor({ node, allKeys, onChange, onDelete }) {
                     <div className="col-5">
                         <select
                             className="form-select"
+                            aria-label={`Đi đến bước cho lựa chọn ${i + 1}`}
+                            disabled={busy}
                             value={opt.next || ""}
                             onChange={(e) =>
                                 updateOption(i, "next", e.target.value)
@@ -258,6 +328,8 @@ function NodeEditor({ node, allKeys, onChange, onDelete }) {
                     <div className="col-2">
                         <button
                             className="btn btn-sm btn-outline-danger w-100"
+                            aria-label={`Xóa lựa chọn ${i + 1}`}
+                            disabled={busy}
                             onClick={() => removeOption(i)}
                         >
                             ✕
@@ -266,8 +338,8 @@ function NodeEditor({ node, allKeys, onChange, onDelete }) {
                 </div>
             ))}
 
-            <button className="btn btn-sm btn-secondary mt-2" onClick={addOption}>
-                ➕ Thêm option
+            <button className="btn btn-sm btn-secondary mt-2" disabled={busy} onClick={addOption}>
+                Thêm lựa chọn
             </button>
         </div>
     );
@@ -304,20 +376,20 @@ function ChatbotPreview({ script, startKey, onRestart }) {
     return (
         <div className="border rounded p-3 h-100">
             <div className="d-flex justify-content-between align-items-center">
-                <h6 className="fw-bold">👁 Xem trước chatbot</h6>
+                <h6 className="fw-bold">Xem trước chatbot</h6>
                 <div className="d-flex gap-2">
                     <button
                         className="btn btn-sm btn-outline-secondary"
                         onClick={goBack}
                         disabled={history.length === 0}
                     >
-                        ⬅ Trả lại
+                        Quay lại
                     </button>
                     <button
                         className="btn btn-sm btn-outline-secondary"
                         onClick={onRestart}
                     >
-                        ⟳ Restart
+                        Bắt đầu lại
                     </button>
                 </div>
             </div>

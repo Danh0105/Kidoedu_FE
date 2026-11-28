@@ -7,6 +7,7 @@ export default function CreateUserTab() {
     const [editingUserId, setEditingUserId] = useState(null);
     const [editingRole, setEditingRole] = useState("");
     const [roles, setRoles] = useState([]);
+    const [listError, setListError] = useState("");
 
     const [form, setForm] = useState({
         name: "",
@@ -14,10 +15,6 @@ export default function CreateUserTab() {
         password: "",
         roleId: "",
     });
-
-    useEffect(() => {
-        fetchUsers();
-    }, []);
 
     const fetchUsers = async () => {
         const res = await axios.get(`${process.env.REACT_APP_API_URL}/users`, {
@@ -42,13 +39,20 @@ export default function CreateUserTab() {
         );
         setRoles(res.data);
     };
+    const loadUsersAndRoles = async () => {
+        setListError("");
+        try {
+            await Promise.all([fetchUsers(), fetchRoles()]);
+        } catch {
+            setListError("Không tải được danh sách tài khoản hoặc vai trò.");
+        }
+    };
     useEffect(() => {
-        fetchUsers();
-        fetchRoles();
+        loadUsersAndRoles();
     }, []);
 
     const handleSubmit = async () => {
-        if (!form.name || !form.email || !form.password || !form.roleId) {
+        if (!form.name.trim() || !form.email.trim() || !form.password || !form.roleId) {
             alert("Vui lòng nhập đầy đủ thông tin");
             return;
         }
@@ -59,8 +63,8 @@ export default function CreateUserTab() {
             await axios.post(
                 `${process.env.REACT_APP_API_URL}/users`,
                 {
-                    name: form.name,
-                    email: form.email,
+                    name: form.name.trim(),
+                    email: form.email.trim(),
                     password: form.password,
                     id: Number(form.roleId),
                 },
@@ -110,14 +114,9 @@ export default function CreateUserTab() {
     };
     const handleUpdateRole = async (userId) => {
         try {
-            const ROLE_MAP = {
-                ADMIN: 1,
-                STAFF: 2,
-            };
-
             await axios.patch(
                 `${process.env.REACT_APP_API_URL}/users/${userId}`,
-                { roleId: ROLE_MAP[editingRole] },
+                { roleId: Number(editingRole) },
                 {
                     headers: {
                         Authorization: `Bearer ${localStorage.getItem("access_token")}`,
@@ -136,6 +135,8 @@ export default function CreateUserTab() {
 
     return (
         <>
+            {listError && <p className="alert alert-danger" role="alert">{listError}{" "}
+                <button className="btn btn-link p-0" onClick={loadUsersAndRoles}>Thử lại</button></p>}
             {/* ===== FORM TẠO USER ===== */}
             <div className="row mb-4">
                 <div className="col-md-4">
@@ -202,7 +203,7 @@ export default function CreateUserTab() {
                 <div className="col-md-8">
                     <div className="card shadow-sm">
                         <div className="card-header fw-bold">Danh sách tài khoản</div>
-                        <div className="card-body p-0">
+                        <div className="card-body p-0 table-responsive">
                             <table className="table table-hover align-middle mb-0">
                                 <thead className="table-light">
                                     <tr>
@@ -226,8 +227,7 @@ export default function CreateUserTab() {
                                                         value={editingRole}
                                                         onChange={(e) => setEditingRole(e.target.value)}
                                                     >
-                                                        <option value="ADMIN">ADMIN</option>
-                                                        <option value="STAFF">STAFF</option>
+                                                        {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
                                                     </select>
                                                 ) : (
                                                     <span
@@ -265,7 +265,7 @@ export default function CreateUserTab() {
                                                             className="btn btn-sm btn-outline-primary me-2"
                                                             onClick={() => {
                                                                 setEditingUserId(u.user_id);
-                                                                setEditingRole(u.role?.name);
+                                                                setEditingRole(u.role?.id ?? "");
                                                             }}
                                                         >
                                                             Sửa

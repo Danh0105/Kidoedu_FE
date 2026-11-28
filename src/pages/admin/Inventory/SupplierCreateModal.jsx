@@ -4,6 +4,8 @@ import axios from "axios";
 const API_BASE = process.env.REACT_APP_API_URL;
 
 export default function SupplierCreateModal({ show, onClose, onSaved }) {
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
     const [form, setForm] = useState({
         supplierName: "",
         phone: "",
@@ -17,18 +19,25 @@ export default function SupplierCreateModal({ show, onClose, onSaved }) {
     };
 
     const save = async () => {
+        if (saving) return;
+        setError("");
         if (!form.supplierName.trim()) {
-            alert("Vui lòng nhập tên nhà cung cấp!");
+            setError("Hãy nhập tên nhà cung cấp.");
             return;
         }
-
+        setSaving(true);
         try {
-            await axios.post(`${API_BASE}/suppliers`, form);
-            onSaved && onSaved();
+            const payload = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])
+                .filter(([, value]) => value !== ""));
+            const { data } = await axios.post(`${API_BASE}/suppliers`, payload);
+            onSaved?.(data);
+            setForm({ supplierName: "", phone: "", email: "", address: "", note: "" });
             onClose();
         } catch (err) {
-            console.error("Lỗi tạo nhà cung cấp:", err);
-            alert("Không thể tạo nhà cung cấp!");
+            const message = err.response?.data?.message;
+            setError(Array.isArray(message) ? message.join(". ") : message || "Không thể tạo nhà cung cấp.");
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -37,6 +46,9 @@ export default function SupplierCreateModal({ show, onClose, onSaved }) {
     return (
         <div
             className="modal fade show"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Thêm nhà cung cấp"
             style={{ display: "block", background: "rgba(0,0,0,0.4)" }}
         >
             <div className="modal-dialog modal-lg">
@@ -47,7 +59,7 @@ export default function SupplierCreateModal({ show, onClose, onSaved }) {
                         <h5 className="modal-title fw-semibold">
                             Thêm nhà cung cấp
                         </h5>
-                        <button className="btn-close" onClick={onClose}></button>
+                        <button className="btn-close" aria-label="Đóng nhà cung cấp" disabled={saving} onClick={onClose}></button>
                     </div>
 
                     {/* BODY */}
@@ -118,11 +130,12 @@ export default function SupplierCreateModal({ show, onClose, onSaved }) {
 
                     {/* FOOTER */}
                     <div className="modal-footer">
-                        <button type="button" className="btn btn-light" onClick={onClose}>
+                        {error && <p className="alert alert-danger w-100 mb-0" role="alert">{error}</p>}
+                        <button type="button" className="btn btn-light" disabled={saving} onClick={onClose}>
                             Hủy
                         </button>
-                        <button type="button" className="btn btn-primary" onClick={save}>
-                            Lưu nhà cung cấp
+                        <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>
+                            {saving ? "Đang lưu…" : "Lưu nhà cung cấp"}
                         </button>
                     </div>
 

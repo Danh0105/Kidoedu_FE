@@ -12,8 +12,8 @@ const api = axios.create({
 // =======================
 
 // GET ALL
-export const getWarehouses = async () => {
-    const res = await api.get("/warehouses");
+export const getWarehouses = async (signal) => {
+    const res = await api.get("/warehouses", { signal });
     return res.data;
 };
 

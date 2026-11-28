@@ -6,6 +6,7 @@ export default function RolePermissionTab() {
     const [permissions, setPermissions] = useState([]);
     const [selectedRole, setSelectedRole] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
     const [showCreate, setShowCreate] = useState(false);
     const [editingRoleId, setEditingRoleId] = useState(null);
     const [editingRole, setEditingRole] = useState({
@@ -34,6 +35,8 @@ export default function RolePermissionTab() {
     =============================== */
     const loadData = async () => {
         setLoading(true);
+        setLoadError("");
+        try {
         const [rolesRes, permissionsRes] = await Promise.all([
             axios.get(`${process.env.REACT_APP_API_URL}/roles`, authHeader),
             axios.get(`${process.env.REACT_APP_API_URL}/roles/permissions`, authHeader),
@@ -41,7 +44,11 @@ export default function RolePermissionTab() {
         setRoles(rolesRes.data);
         setPermissions(permissionsRes.data);
         setSelectedRole(rolesRes.data?.[0] || null);
-        setLoading(false);
+        } catch {
+            setLoadError("Không tải được vai trò và quyền.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -49,6 +56,8 @@ export default function RolePermissionTab() {
     }, []);
 
     if (loading) return <p>Đang tải dữ liệu...</p>;
+    if (loadError) return <p className="alert alert-danger" role="alert">{loadError}{" "}
+        <button className="btn btn-link p-0" onClick={loadData}>Thử lại</button></p>;
     if (!selectedRole) return <p>Không có vai trò</p>;
 
     const rolePermissions = selectedRole.permissions || [];
@@ -424,7 +433,7 @@ export default function RolePermissionTab() {
                 </div>
 
 
-                <table className="table table-bordered align-middle">
+                <div className="table-responsive"><table className="table table-bordered align-middle">
                     <thead className="table-light">
                         <tr>
                             <th>Permission</th>
@@ -542,7 +551,7 @@ export default function RolePermissionTab() {
                             );
                         })}
                     </tbody>
-                </table>
+                </table></div>
 
                 <div className="alert alert-info">
                     <i className="bi bi-info-circle me-1"></i>

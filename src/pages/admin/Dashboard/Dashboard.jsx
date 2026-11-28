@@ -1,126 +1,82 @@
-import React, { Component } from "react";
-import axios from "axios";
-import SalesChartCard from "./SalesChartCard";
-import DashboardWidgets from "./DashboardWidgets";
-import PriceChartCard from "./PriceChartCard";
-import ProfitProductChart from "./ProfitProductChart";
+import { Link } from 'react-router-dom';
+import { hasPermission } from '../../../utils/permission';
+import { PriceChart, ProfitChart, RevenueChart, VisitorsChart } from './DashboardCharts';
+import { businessTimeZone, formatMoney, formatNumber, formatPercent, useDashboardData } from './dashboardData';
+import './Dashboard.css';
 
-const API = process.env.REACT_APP_API_URL;
+function Metric({ icon, color, label, value, note }) {
+    return (
+        <article className={`kido-metric kido-metric--${color}`}>
+            <div className="kido-metric-icon"><i className={`bi bi-${icon}`} aria-hidden="true" /></div>
+            <h3>{label}</h3>
+            <div className={`kido-metric-value${value === undefined ? ' kido-placeholder' : ''}`}>
+                {value}
+            </div>
+            <p>{note}</p>
+        </article>
+    );
+}
 
-export default class Dashboard extends Component {
-    state = {
-        overview: {
-            totalRevenue: 0,
-            totalOrders: 0,
-            paidOrders: 0,
-            successRate: 0,
-            totalUsers: 0,
-        },
-        loading: true,
-    };
+export default function Dashboard() {
+    const { data: overview, error, loading, retry } = useDashboardData('orders/overview');
+    const date = new Intl.DateTimeFormat('vi-VN', {
+        dateStyle: 'long', timeZone: businessTimeZone,
+    }).format(new Date());
+    const canViewOrders = hasPermission(['order.read']);
 
-    componentDidMount() {
-        this.fetchOverview();
-    }
-
-    fetchOverview = async () => {
-        try {
-            const res = await axios.get(`${API}/orders/overview`);
-            this.setState({
-                overview: res.data,
-                loading: false,
-            });
-        } catch (error) {
-            console.error("Lỗi tải dashboard:", error);
-        }
-    };
-
-    render() {
-        const { overview, loading } = this.state;
-
-        if (loading) {
-            return <div className="p-5 text-center">Đang tải dữ liệu...</div>;
-        }
-
-        return (
-            <main className="app-main" id="main" tabIndex="-1">
-                <div className="container-fluid">
-
-                    {/* ===== KPI BOX ===== */}
-                    <div className="row">
-
-                        {/* Đơn hàng */}
-                        <div className="col-lg-3 col-6">
-                            <div className="small-box text-bg-primary">
-                                <div className="inner">
-                                    <h3>{overview.totalOrders}</h3>
-                                    <p>Tổng đơn hàng</p>
-                                </div>
-                                <div className="small-box-footer">
-                                    Đã thanh toán: {overview.paidOrders}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Doanh thu */}
-                        <div className="col-lg-3 col-6">
-                            <div className="small-box text-bg-success">
-                                <div className="inner">
-                                    <h3>
-                                        {overview.totalRevenue?.toLocaleString()}₫
-                                    </h3>
-                                    <p>Tổng doanh thu</p>
-                                </div>
-                                <div className="small-box-footer">
-                                    Tổng giảm giá: {overview.totalDiscount?.toLocaleString()}₫
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Tỷ lệ thành công */}
-                        <div className="col-lg-3 col-6">
-                            <div className="small-box text-bg-warning">
-                                <div className="inner">
-                                    <h3>{overview.successRate?.toFixed(1)}%</h3>
-                                    <p>Tỷ lệ thanh toán</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Giá trị trung bình */}
-                        <div className="col-lg-3 col-6">
-                            <div className="small-box text-bg-danger">
-                                <div className="inner">
-                                    <h3>
-                                        {(
-                                            overview.totalRevenue / overview.totalOrders || 0
-                                        ).toLocaleString()}₫
-                                    </h3>
-                                    <p>Giá trị TB / đơn (AOV)</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* ===== BIỂU ĐỒ + WIDGET ===== */}
-                    <div className="row mt-4">
-                        <div className="col-lg-6 connectedSortable">
-                            <SalesChartCard />
-                        </div>
-
-                        <div className="col-lg-6 connectedSortable">
-                            <DashboardWidgets />
-                        </div>
-                        <div className="col-lg-6 connectedSortable">
-                            <PriceChartCard />
-                        </div>
-                        <div className="col-lg-6 connectedSortable">
-                            <ProfitProductChart />
-                        </div>
-                    </div>
-
+    return (
+        <div className="kido-dashboard">
+            <div className="kido-dashboard-intro">
+                <div>
+                    <h1>Tổng quan kinh doanh</h1>
+                    <p><i className="bi bi-calendar3" aria-hidden="true" /> {date}</p>
                 </div>
-            </main>
-        );
-    }
+                {canViewOrders && (
+                    <Link to="/admin/orders" className="kido-dashboard-cta">
+                        <i className="bi bi-receipt" aria-hidden="true" /> Xem đơn hàng
+                        <i className="bi bi-arrow-right" aria-hidden="true" />
+                    </Link>
+                )}
+            </div>
+
+            <section aria-labelledby="kido-metrics-title" aria-busy={loading} className="kido-dashboard-section">
+                <div className="kido-section-heading">
+                    <h2 id="kido-metrics-title">Chỉ số kinh doanh</h2>
+                    <span>Toàn thời gian</span>
+                </div>
+                {error ? (
+                    <div className="kido-dashboard-notice" role="alert">
+                        <span>Không tải được các chỉ số kinh doanh.</span>
+                        <button type="button" onClick={retry}>Thử lại</button>
+                    </div>
+                ) : (
+                    <div className="kido-metrics-grid">
+                        <Metric icon="wallet2" color="violet" label="Doanh thu"
+                            value={overview && formatMoney(overview.totalRevenue)}
+                            note={overview ? `Giảm giá: ${formatMoney(overview.totalDiscount)}` : 'Đơn đã hoàn tất'} />
+                        <Metric icon="bag-check" color="blue" label="Đơn hàng"
+                            value={overview && formatNumber(overview.totalOrders)}
+                            note={overview ? `${formatNumber(overview.completedOrders)} đơn đã hoàn tất` : 'Tất cả trạng thái'} />
+                        <Metric icon="check2-circle" color="green" label="Tỷ lệ hoàn tất"
+                            value={overview && formatPercent(overview.successRate / 100)}
+                            note="Trên tổng số đơn hàng" />
+                        <Metric icon="basket2" color="orange" label="Giá trị TB mỗi đơn"
+                            value={overview && formatMoney(overview.totalOrders ? overview.totalRevenue / overview.totalOrders : 0)}
+                            note="Doanh thu chia cho tổng số đơn" />
+                    </div>
+                )}
+            </section>
+
+            <section aria-label="Biểu đồ kinh doanh" className="kido-dashboard-charts">
+                <div className="kido-charts-row kido-charts-primary">
+                    <RevenueChart />
+                    <VisitorsChart />
+                </div>
+                <div className="kido-charts-row">
+                    <PriceChart />
+                    <ProfitChart />
+                </div>
+            </section>
+        </div>
+    );
 }

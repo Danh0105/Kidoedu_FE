@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import client from "../../../utils/axiosClient";
 
 export default function UserPermissionTab() {
     const [users, setUsers] = useState([]);
@@ -7,44 +7,54 @@ export default function UserPermissionTab() {
     const [userPermissions, setUserPermissions] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
     const [loading, setLoading] = useState(true);
-
-    const token = localStorage.getItem("access_token");
-    const authHeader = {
-        headers: { Authorization: `Bearer ${token}` },
-    };
+    const [loadingPermissions, setLoadingPermissions] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+    const [revision, setRevision] = useState(0);
+    const userId = selectedUser?.user_id;
 
     /* ===============================
         LOAD USERS + MASTER PERMISSIONS
     =============================== */
     useEffect(() => {
+        const controller = new AbortController();
+        const options = { signal: controller.signal };
+        setLoading(true);
+        setError("");
         Promise.all([
-            axios.get(`${process.env.REACT_APP_API_URL}/users/permissions`, authHeader),
-            axios.get(`${process.env.REACT_APP_API_URL}/permissions`, authHeader),
+            client.get("/users/permissions", options),
+            client.get("/permissions", options),
         ])
             .then(([usersRes, permissionsRes]) => {
+                if (controller.signal.aborted) return;
                 setUsers(usersRes.data);
                 setPermissions(permissionsRes.data);
                 setSelectedUser(usersRes.data?.[0] || null);
             })
-            .finally(() => setLoading(false));
-    }, []);
+            .catch(() => { if (!controller.signal.aborted) setError("Không tải được danh sách phân quyền."); })
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
+    }, [revision]);
 
     /* ===============================
         LOAD USER EFFECTIVE PERMISSIONS
     =============================== */
     useEffect(() => {
-        if (!selectedUser) return;
+        if (!userId) return undefined;
+        const controller = new AbortController();
+        setLoadingPermissions(true);
+        setUserPermissions([]);
+        setError("");
+        client.get(`/users/${userId}/permissions`, { signal: controller.signal }).then(({ data }) => {
+            if (!controller.signal.aborted) setUserPermissions(data);
+        }).catch(() => { if (!controller.signal.aborted) setError("Không tải được quyền của người dùng."); })
+            .finally(() => { if (!controller.signal.aborted) setLoadingPermissions(false); });
+        return () => controller.abort();
+    }, [userId, revision]);
 
-        axios.get(
-            `${process.env.REACT_APP_API_URL}/users/${selectedUser.user_id}/permissions`,
-            authHeader
-        ).then(res => setUserPermissions(res.data));
-    }, [selectedUser]);
-
-    if (loading) return <p>Đang tải dữ liệu...</p>;
-    if (!selectedUser) return <p>Không có người dùng</p>;
-
-    const rolePermissions = selectedUser.role?.permissions || [];
+    if (loading) return <p role="status">Đang tải dữ liệu…</p>;
+    if (!selectedUser) return error ? <p className="alert alert-danger" role="alert">{error}{" "}
+        <button className="btn btn-link p-0" onClick={() => setRevision((value) => value + 1)}>Thử lại</button></p> : <p>Không có người dùng.</p>;
 
     const hasPermission = (permissionId) =>
         userPermissions.some(p => p.id === permissionId);
@@ -52,49 +62,39 @@ export default function UserPermissionTab() {
     /* ===============================
         UPDATE USER PERMISSION (CÁ NHÂN)
     =============================== */
-    const updatePermission = async (permissionId, checked) => {
-        const url = `${process.env.REACT_APP_API_URL}/users/${selectedUser.user_id}/permissions`;
-
-        if (checked) {
-            await axios.post(url, { permissionIds: [permissionId] }, authHeader);
-        } else {
-            await axios.delete(url, {
-                ...authHeader,
-                data: { permissionIds: [permissionId] },
-            });
+    const savePermissions = async (permissionIds, checked) => {
+        if (saving || loadingPermissions) return;
+        setSaving(true);
+        setError("");
+        const url = `/users/${userId}/permissions`;
+        try {
+            if (checked) await client.post(url, { permissionIds });
+            else await client.delete(url, { data: { permissionIds } });
+            const { data } = await client.get(url);
+            setUserPermissions(data);
+        } catch {
+            setError("Không lưu được thay đổi quyền. Vui lòng thử lại.");
+        } finally {
+            setSaving(false);
         }
-
-        const res = await axios.get(url, authHeader);
-        setUserPermissions(res.data);
     };
 
     /* ===============================
         SELECT / UNSELECT ALL (USER)
     =============================== */
-    const handleSelectAll = async () => {
-        const url = `${process.env.REACT_APP_API_URL}/users/${selectedUser.user_id}/permissions`;
+    const handleSelectAll = () => {
         const permissionIds = permissions.map(p => p.id);
-
         const allSelected = permissions.every(p => hasPermission(p.id));
-
-        if (!allSelected) {
-            await axios.post(url, { permissionIds }, authHeader);
-        } else {
-            await axios.delete(url, {
-                ...authHeader,
-                data: { permissionIds },
-            });
-        }
-
-        const res = await axios.get(url, authHeader);
-        setUserPermissions(res.data);
+        savePermissions(permissionIds, !allSelected);
     };
 
     /* ===============================
         RENDER
     =============================== */
     return (
-        <div className="row">
+        <div className="row g-3">
+            {error && <div className="col-12"><p className="alert alert-danger mb-0" role="alert">{error}{" "}
+                <button className="btn btn-link p-0" onClick={() => setRevision((value) => value + 1)}>Tải lại</button></p></div>}
             {/* USERS */}
             <div className="col-md-4">
                 <div className="list-group">
@@ -104,11 +104,12 @@ export default function UserPermissionTab() {
                             className={`list-group-item list-group-item-action
                                 ${selectedUser.user_id === u.user_id ? "active" : ""}`}
                             onClick={() => setSelectedUser(u)}
+                            disabled={saving}
                         >
                             <div className="fw-semibold">{u.username}</div>
                             <small>{u.email}</small>
                             <div className="small text-muted">
-                                Role: {u.role?.name}
+                                Vai trò: {u.role?.name}
                             </div>
                         </button>
                     ))}
@@ -121,27 +122,26 @@ export default function UserPermissionTab() {
                     <h6 className="mb-0">
                         Quyền của <span className="text-primary">{selectedUser.username}</span>
                     </h6>
-                    <button className="btn btn-sm btn-outline-primary" onClick={handleSelectAll}>
+                    <button className="btn btn-sm btn-outline-primary" onClick={handleSelectAll} disabled={loadingPermissions || saving || !permissions.length}>
                         Chọn / Bỏ chọn tất cả
                     </button>
                 </div>
 
-                <table className="table table-bordered align-middle">
+                <div className="table-responsive"><table className="table table-bordered align-middle">
                     <thead className="table-light">
                         <tr>
-                            <th>Permission</th>
+                            <th>Quyền</th>
                             <th className="text-center">Cho phép</th>
                         </tr>
                     </thead>
                     <tbody>
                         {permissions.map(p => {
-                            const fromRole = rolePermissions.some(rp => rp.id === p.id);
                             const checked = hasPermission(p.id);
 
                             return (
                                 <tr key={p.id}>
                                     <td>
-                                        {p.description}
+                                        {p.description || p.code}
 
                                     </td>
                                     <td className="text-center">
@@ -149,8 +149,10 @@ export default function UserPermissionTab() {
                                             type="checkbox"
                                             className="form-check-input"
                                             checked={checked}
+                                            aria-label={p.description || p.code}
+                                            disabled={loadingPermissions || saving}
                                             onChange={(e) =>
-                                                updatePermission(p.id, e.target.checked)
+                                                savePermissions([p.id], e.target.checked)
                                             }
                                         />
                                     </td>
@@ -158,7 +160,7 @@ export default function UserPermissionTab() {
                             );
                         })}
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
     );

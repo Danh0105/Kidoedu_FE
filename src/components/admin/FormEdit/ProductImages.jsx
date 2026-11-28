@@ -5,8 +5,10 @@ import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import '../css/Image.css';
 
-const PLACEHOLDER =
-    'https://placehold.co/600x400?text=No+Image';
+const resolveImageUrl = (src = '') => {
+    if (/^(data:|blob:|https?:\/\/)/i.test(src)) return src;
+    return `${process.env.REACT_APP_API_URL || ''}${src}`;
+};
 
 /**
  * ProductImages – component dùng chung
@@ -19,9 +21,7 @@ const PLACEHOLDER =
  * @param {Boolean} showPrimaryBadge
  * @param {Number} maxImages
  */
-export default function ProductImages({
-    form, setForm
-}) {
+export default function ProductImages({ form, setForm }) {
     const [localImages, setLocalImages] = useState([]);
     const [navMain, setNavMain] = useState(null);
     const [navThumb, setNavThumb] = useState(null);
@@ -31,19 +31,20 @@ export default function ProductImages({
     // Đồng bộ hình ảnh lên form cha (camelCase)
     const syncImagesToParent = useCallback(
         (images) => {
-            const apiImages = images.map((img) => ({
+            const apiImages = images.map((img, sortOrder) => ({
                 src: img.src,
                 altText: img.altText || '',
                 isPrimary: img.isPrimary || false,
                 file: img.file || undefined,
                 publicId: img.publicId || null,
                 imageId: img.imageId || null,
+                sortOrder,
             }));
 
             setForm((prev) => ({ ...prev, images: apiImages }));
             setLocalImages(images);
         },
-        [setForm]
+        [setForm],
     );
 
     // Khởi tạo từ form.images (camelCase)
@@ -66,12 +67,13 @@ export default function ProductImages({
 
     // Xóa ảnh
     const handleRemove = (index) => {
-        const newImages = localImages.filter((_, i) => i !== index);
-
-        // đảm bảo ảnh đầu tiên là ảnh chính
-        if (newImages.length > 0) {
-            newImages.forEach((img, i) => (img.isPrimary = i === 0));
-        }
+        const removedImageWasPrimary = localImages[index]?.isPrimary;
+        const newImages = localImages
+            .filter((_, i) => i !== index)
+            .map((img, i) => ({
+                ...img,
+                isPrimary: removedImageWasPrimary ? i === 0 : img.isPrimary,
+            }));
 
         syncImagesToParent(newImages);
     };
@@ -101,9 +103,11 @@ export default function ProductImages({
         });
 
         Promise.all(promises).then((newImages) => {
-            const merged = [...localImages, ...newImages];
-
-            merged.forEach((img, i) => (img.isPrimary = i === 0));
+            const hasPrimary = localImages.some((img) => img.isPrimary);
+            const merged = [...localImages, ...newImages].map((img, i) => ({
+                ...img,
+                isPrimary: hasPrimary ? img.isPrimary : i === 0,
+            }));
 
             syncImagesToParent(merged);
             e.target.value = '';
@@ -116,8 +120,6 @@ export default function ProductImages({
             ...img,
             isPrimary: i === index,
         }));
-        console.log(updated);
-
         setLocalImages(updated);
         syncImagesToParent(updated);
 
@@ -163,9 +165,8 @@ export default function ProductImages({
                     <Slider {...mainSettings}>
                         {localImages.map((img, idx) => (
                             <div key={idx} className="text-center px-2">
-
                                 <img
-                                    src={img.src.startsWith('data:') ? img.src : process.env.REACT_APP_API_URL + img.src}
+                                    src={resolveImageUrl(img.src)}
                                     alt={img.altText || `Ảnh ${idx + 1}`}
                                     className="img-fluid rounded shadow-sm"
                                     style={{
@@ -186,7 +187,9 @@ export default function ProductImages({
                     >
                         <div className="text-center">
                             <i className="bi bi-image fs-1"></i>
-                            <p className="mt-3 fs-5">Nhấp để upload hình ảnh sản phẩm</p>
+                            <p className="mt-3 fs-5">
+                                Nhấp để upload hình ảnh sản phẩm
+                            </p>
                             <p className="mt-3 fs-5">600x600 - 750x750</p>
                         </div>
                     </div>
@@ -206,12 +209,11 @@ export default function ProductImages({
             {localImages.length > 0 && (
                 <div className="thumbnail-section mt-4">
                     <Slider {...thumbSettings} className="thumbnail-slider-big">
-
                         {localImages.map((img, idx) => (
                             <div key={idx}>
                                 <div className="position-relative rounded-3 overflow-hidden shadow-lg">
                                     <img
-                                        src={img.src.startsWith('data:') ? img.src : process.env.REACT_APP_API_URL + img.src}
+                                        src={resolveImageUrl(img.src)}
                                         alt={img.altText || `Ảnh ${idx + 1}`}
                                         className="img-fluid rounded-3"
                                         style={{
@@ -219,43 +221,65 @@ export default function ProductImages({
                                             width: '100%',
                                             maxWidth: '420px',
                                             objectFit: 'cover',
-                                            border: img.isPrimary ? '5px solid #0d6efd' : '3px solid #e9ecef',
-                                            boxShadow: '0 8px 25px rgba(0,0,0,0.15)',
+                                            border: img.isPrimary
+                                                ? '5px solid #0d6efd'
+                                                : '3px solid #e9ecef',
+                                            boxShadow:
+                                                '0 8px 25px rgba(0,0,0,0.15)',
                                             transition: 'all 0.3s ease',
                                             cursor: 'pointer',
                                         }}
                                         onClick={() => setPrimary(idx)}
-                                        onMouseEnter={(e) => (e.target.style.transform = 'translateY(-4px)')}
-                                        onMouseLeave={(e) => (e.target.style.transform = 'translateY(0)')}
+                                        onMouseEnter={(e) =>
+                                            (e.target.style.transform =
+                                                'translateY(-4px)')
+                                        }
+                                        onMouseLeave={(e) =>
+                                            (e.target.style.transform =
+                                                'translateY(0)')
+                                        }
                                     />
 
                                     {img.isPrimary && (
-                                        <div className="position-absolute bottom-0 start-0 end-0 bg-primary text-white text-center py-2 rounded-bottom"
-                                            style={{ fontWeight: 'bold', fontSize: '14px' }}>
+                                        <div
+                                            className="position-absolute bottom-0 start-0 end-0 bg-primary text-white text-center py-2 rounded-bottom"
+                                            style={{
+                                                fontWeight: 'bold',
+                                                fontSize: '14px',
+                                            }}
+                                        >
                                             Ảnh chính
                                         </div>
                                     )}
 
-                                    <a
+                                    <button
+                                        type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleRemove(idx);
                                         }}
                                         className="btn btn-danger btn-sm rounded-circle position-absolute top-0 end-0 m-2 shadow"
-                                        style={{ width: '36px', height: '36px', fontSize: '18px' }}
+                                        style={{
+                                            width: '36px',
+                                            height: '36px',
+                                            fontSize: '18px',
+                                        }}
                                     >
                                         ×
-                                    </a>
+                                    </button>
                                 </div>
                             </div>
                         ))}
-
                     </Slider>
 
                     <div className="text-center mt-4">
-                        <a className="btn btn-outline-primary px-2 py-1 mb-2" onClick={handleClickUpload}>
+                        <button
+                            type="button"
+                            className="btn btn-outline-primary px-2 py-1 mb-2"
+                            onClick={handleClickUpload}
+                        >
                             + Thêm ảnh
-                        </a>
+                        </button>
                     </div>
                 </div>
             )}

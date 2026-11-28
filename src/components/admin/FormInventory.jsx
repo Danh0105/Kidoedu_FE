@@ -33,9 +33,9 @@ export default function FormInventory({ productId, variants = [] }) {
 
                         <div className="modal-header">
                             <h5 className="modal-title" id={modalLabel}>
-                                Tồn kho – Product #{productId}
+                                Tồn kho sản phẩm #{productId}
                             </h5>
-                            <button type="button" className="btn-close" data-bs-dismiss="modal"></button>
+                            <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Đóng tồn kho"></button>
                         </div>
 
                         <div className="modal-body">
@@ -43,11 +43,12 @@ export default function FormInventory({ productId, variants = [] }) {
                             {variants.length === 0 ? (
                                 <p className="text-center">Không có biến thể</p>
                             ) : (
-                                <table className="table table-bordered">
+                                <div className="table-responsive"><table className="table table-bordered">
                                     <thead className="table-light">
                                         <tr>
                                             <th>Tên biến thể</th>
                                             <th>SKU</th>
+                                            <th>Kho</th>
                                             <th>Tồn kho</th>
                                             <th>Tồn tối thiểu</th>
                                             <th>Trạng thái</th>
@@ -55,17 +56,21 @@ export default function FormInventory({ productId, variants = [] }) {
                                     </thead>
 
                                     <tbody>
-                                        {variants.map(v => {
-                                            const inv = v.inventory;
+                                        {variants.flatMap(v => {
+                                            const entries = Array.isArray(v.inventory) ? v.inventory : [v.inventory];
+                                            return (entries.length ? entries : [null]).map((inv) => {
+                                            const stock = inv?.stockQuantity ?? inv?.stock_quantity;
+                                            const safety = inv?.safetyStock ?? inv?.safety_stock;
+                                            const warehouseId = inv?.warehouseId ?? inv?.warehouse_id;
 
                                             let status = "Không có dữ liệu";
                                             let statusClass = "text-secondary";
 
-                                            if (inv) {
-                                                if (inv.stock_quantity === 0) {
+                                            if (stock != null) {
+                                                if (Number(stock) === 0) {
                                                     status = "Hết hàng";
                                                     statusClass = "text-danger fw-bold";
-                                                } else if (inv.stock_quantity < inv.safety_stock) {
+                                                } else if (safety != null && Number(stock) < Number(safety)) {
                                                     status = "Dưới mức an toàn";
                                                     statusClass = "text-warning fw-bold";
                                                 } else {
@@ -75,17 +80,18 @@ export default function FormInventory({ productId, variants = [] }) {
                                             }
 
                                             return (
-                                                <tr key={v.variantId}>
+                                                <tr key={`${v.variantId}-${warehouseId ?? 'all'}`}>
                                                     <td>{v.variantName}</td>
                                                     <td>{v.sku}</td>
-                                                    <td>{inv?.stock_quantity ?? "-"}</td>
-                                                    <td>{inv?.safety_stock ?? "-"}</td>
+                                                    <td>{inv?.warehouse?.warehouseName ?? (warehouseId ? `Kho #${warehouseId}` : "—")}</td>
+                                                    <td>{stock ?? "—"}</td>
+                                                    <td>{safety ?? "—"}</td>
                                                     <td className={statusClass}>{status}</td>
                                                 </tr>
                                             );
-                                        })}
+                                        }); })}
                                     </tbody>
-                                </table>
+                                </table></div>
                             )}
 
                         </div>
