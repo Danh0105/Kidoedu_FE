@@ -1,0 +1,39 @@
+{
+  "files": {
+    "main.css": "/static/css/main.108a0adb.css",
+    "main.js": "/static/js/main.375e570f.js",
+    "static/js/82.bbdf79ad.chunk.js": "/static/js/82.bbdf79ad.chunk.js",
+    "static/js/239.a4e257fd.chunk.js": "/static/js/239.a4e257fd.chunk.js",
+    "static/media/bg-lucky.png": "/static/media/bg-lucky.46b3af652e05df1f6271.png",
+    "static/media/CDS.png": "/static/media/CDS.4decace0388188ed61d9.png",
+    "static/media/STEM.png": "/static/media/STEM.e534962bb9fd7a728347.png",
+    "static/media/ROBOT.png": "/static/media/ROBOT.7da7c253fa1f615385c3.png",
+    "static/media/chatbot.png": "/static/media/chatbot.531c1492e4320260c606.png",
+    "static/media/thumb-03.jpg": "/static/media/thumb-03.229867103271ecb47be6.jpg",
+    "static/media/winner.mp3": "/static/media/winner.8bcb14435cec192af099.mp3",
+    "static/media/Logo.png": "/static/media/Logo.b35816c78d7c3753c12d.png",
+    "static/media/home-stem-hero.jpg": "/static/media/home-stem-hero.9c42cdaf78c8a0559bca.jpg",
+    "static/media/luckywheel.mp3": "/static/media/luckywheel.08d709356da6e1d11e58.mp3",
+    "static/media/bootstrap-icons.woff?": "/static/media/bootstrap-icons.1295669cd4e305c97f2c.woff",
+    "static/media/bootstrap-icons.woff2?": "/static/media/bootstrap-icons.92ea18a81d737146ff04.woff2",
+    "static/media/framecatL.png": "/static/media/framecatL.21aef5ca16d7a2917807.png",
+    "static/media/vtblogo.png": "/static/media/vtblogo.d30a0b77b4e70cb8378b.png",
+    "static/media/coin.png": "/static/media/coin.7e72d746e73dcfcee708.png",
+    "static/media/framecatR.png": "/static/media/framecatR.df0fab79be1e85f2d34b.png",
+    "static/media/zalo.png": "/static/media/zalo.41525937214060484b53.png",
+    "static/media/participant.png": "/static/media/participant.ef4fb38fad746eac05f5.png",
+    "static/media/Asset.png": "/static/media/Asset.012aa751fb68128212d3.png",
+    "static/media/vietqr.png": "/static/media/vietqr.c61fc9d8d6ab1b80a10d.png",
+    "static/media/winnerbg.png": "/static/media/winnerbg.4a0829ff3f38cc164064.png",
+    "static/media/bannersale.png": "/static/media/bannersale.f396105c68512de8cac2.png",
+    "index.html": "/index.html",
+    "static/media/slick.svg": "/static/media/slick.2630a3e3eab21c607e21.svg",
+    "static/media/slick.eot": "/static/media/slick.a4e97f5a2a64f0ab1323.eot",
+    "static/media/slick.ttf": "/static/media/slick.c94f7671dcc99dce43e2.ttf",
+    "static/media/slick.woff": "/static/media/slick.295183786cd8a1389865.woff"
+  },
+  "entrypoints": [
+    "static/css/main.108a0adb.css",
+    "static/js/main.375e570f.js"
+  ]
+}
