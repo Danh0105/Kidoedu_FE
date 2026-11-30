@@ -51,7 +51,6 @@ import CheckinPage from "../pages/user/CheckinPage";
 import RealtimeCheckinPage from "../pages/user/LuckyWheel/RealtimeCheckinPage";
 import ForceWinnerPage from "../components/user/LuckyWheel/ForceWinnerPage";
 import CreateParticipantQR from "../pages/user/CreateParticipantQR";
-import HomeWithLoadOnce from "../hooks/HomeWithLoadOnce";
 
 export default function AppRoutes() {
 
@@ -60,7 +59,7 @@ export default function AppRoutes() {
         <Routes>
             {/* Public routes */}
             <Route path="/" element={<UserLayout />}>
-                <Route index element={<HomeWithLoadOnce />} />
+                <Route index element={<Home />} />
             </Route>
 
             <Route path="/login" element={<UserLayout />}>

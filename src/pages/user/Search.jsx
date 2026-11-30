@@ -1,5 +1,6 @@
 // SearchProducts.jsx (refactor - clean)
-import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDebounce, buildPager, toVND, useSafeBuildUrl } from "../../hooks/useUiUtils";
 
 /**
@@ -11,8 +12,10 @@ export default function SearchProducts({
   apiBase = process.env.REACT_APP_API_URL,
   pageSizeOptions = [6, 12, 24, 48],
 }) {
+  const [params] = useSearchParams();
+  const initialQuery = params.get("q") ?? "";
   // -------- UI state ----------
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery);
   const [limit, setLimit] = useState(pageSizeOptions?.[1] ?? 12);
   const [page, setPage] = useState(1);
 
@@ -30,7 +33,6 @@ export default function SearchProducts({
   // -------- Helpers -----------
   const debouncedQ = useDebounce(q, 500);
   const canSearch = debouncedQ.trim().length > 0;
-  const firstRender = useRef(true);
 
   const safeBuildUrl = useSafeBuildUrl(apiBase);
 
@@ -75,14 +77,15 @@ export default function SearchProducts({
 
   // Auto fetch khi q/page/limit đổi
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
     const ctl = new AbortController();
     fetchData(ctl.signal);
     return () => ctl.abort();
   }, [fetchData]);
+
+  useEffect(() => {
+    setQ(initialQuery);
+    setPage(1);
+  }, [initialQuery]);
 
   // Cuộn lên đầu trang khi đổi page
   useEffect(() => {

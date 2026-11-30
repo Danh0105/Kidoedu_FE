@@ -9,7 +9,65 @@ import Cookies from 'js-cookie';
 import { CartContext } from '../../hooks/CartContext';
 import '../../components/user/css/Header.css'
 import MenuCompact from '../../components/user/MenuCompact';
-export default function Header() {
+import { Menu as MenuIcon, Phone, Search, ShoppingCart, UserRound } from 'lucide-react';
+
+function HomeHeader({ cartCount, isLoggedIn, logout }) {
+    const navigate = useNavigate();
+
+    function search(event) {
+        event.preventDefault();
+        const query = new FormData(event.currentTarget).get('q').trim();
+        if (query) navigate(`/search?${new URLSearchParams({ q: query })}`);
+    }
+
+    return (
+        <header className="kido-home-header">
+            <div className="kido-home-utility">
+                <div className="kido-home-container">
+                    <span>Thiết bị & giải pháp giáo dục</span>
+                    <a href="tel:+84789636979"><Phone size={13} /> 0789 636 979</a>
+                </div>
+            </div>
+            <div className="kido-home-header-main kido-home-container">
+                <Link to="/" className="kido-home-brand">
+                    <img src={logo} alt="" width="58" height="58" />
+                    <span>KIDO EDU</span>
+                </Link>
+                <nav className="kido-home-desktop-nav" aria-label="Điều hướng chính"><Menu home /></nav>
+                <div className="kido-home-header-actions">
+                    <details className="kido-home-header-details">
+                        <summary className="kido-home-icon-button" aria-label="Tìm kiếm"><Search size={19} /></summary>
+                        <form className="kido-home-header-popup kido-home-search" role="search" onSubmit={search}>
+                            <input type="search" name="q" aria-label="Từ khóa tìm kiếm" placeholder="Tìm sản phẩm…" required />
+                            <button type="submit">Tìm</button>
+                        </form>
+                    </details>
+                    <Link to="/cart" className="kido-home-icon-button" aria-label={`Giỏ hàng (${cartCount})`}>
+                        <ShoppingCart size={19} />
+                        {cartCount > 0 && <span className="kido-home-cart-count">{cartCount}</span>}
+                    </Link>
+                    {isLoggedIn ? (
+                        <details className="kido-home-header-details">
+                            <summary className="kido-home-icon-button" aria-label="Tài khoản"><UserRound size={19} /></summary>
+                            <div className="kido-home-header-popup">
+                                <Link to="/order">Đơn hàng</Link>
+                                <button type="button" onClick={logout}>Đăng xuất</button>
+                            </div>
+                        </details>
+                    ) : (
+                        <Link to="/login" className="kido-home-icon-button" aria-label="Đăng nhập"><UserRound size={19} /></Link>
+                    )}
+                    <details className="kido-home-header-details kido-home-mobile-nav">
+                        <summary className="kido-home-icon-button" aria-label="Mở menu"><MenuIcon size={19} /></summary>
+                        <nav className="kido-home-header-popup" aria-label="Điều hướng chính"><Menu home /></nav>
+                    </details>
+                </div>
+            </div>
+        </header>
+    );
+}
+
+export default function Header({ home = false }) {
     const navigate = useNavigate();
     const [scrolled, setScrolled] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('Authorization'));
@@ -31,7 +89,7 @@ export default function Header() {
                 return;
             }
 
-            const resCart = await axios.get(`${process.env.react_app_api_url}/cart/${decoded.sub}`, {
+            const resCart = await axios.get(`${process.env.REACT_APP_API_URL}/cart/${decoded.sub}`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
             const cart = resCart.data;
@@ -72,14 +130,19 @@ export default function Header() {
 
     const [banners, setBanners] = useState([]);
     // Stable axios instance
-    const loadBanners = async () => {
-        const res = await axios.get(`${process.env.REACT_APP_API_URL}/banners/1`);
-        setBanners(res.data);
-    };
-
     useEffect(() => {
-        loadBanners();
-    }, []);
+        if (home) return;
+        let active = true;
+        axios.get(`${process.env.REACT_APP_API_URL}/banners/1`).then(({ data }) => {
+            if (active) setBanners(data);
+        }).catch(() => {});
+        return () => { active = false; };
+    }, [home]);
+
+    if (home) {
+        return <HomeHeader cartCount={cartCount || CartCT.length} isLoggedIn={isLoggedIn} logout={logout} />;
+    }
+
     const BannerBox = ({ label, className }) => {
 
 

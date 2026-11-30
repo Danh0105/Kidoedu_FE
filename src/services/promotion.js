@@ -10,7 +10,7 @@ export const getPromotions = (params) => {
         .then(res => res.data);
 };
 export const getHomeDataUltraFast = (params) => {
-    return api.get('/promotions/home-promotions ', params ? { params } : undefined)
+    return api.get('/promotions/home-promotions', params ? { params } : undefined)
         .then(res => res.data);
 };
 

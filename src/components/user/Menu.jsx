@@ -10,47 +10,29 @@ import {
 } from "lucide-react";
 import "../../components/user/css/Menu.css";
 
-export default function Menu() {
+const items = [
+    { to: "/", label: "Trang chủ", icon: Home },
+    { to: "/store", label: "Cửa hàng", icon: Store },
+    { to: "/quotation", label: "Báo giá", icon: FileText },
+    { to: "/newproduct", label: "Sản phẩm mới", icon: PackagePlus },
+    { to: "/featuredproducts", label: "Nổi bật", icon: Star },
+    { to: "/about", label: "Giới thiệu", icon: Info },
+];
+
+export default function Menu({ home = false }) {
     const getClass = (isActive) =>
         `menu-link ${isActive ? "active" : ""}`;
 
     return (
-        <ul className="menu-container">
-            <li>
-                <NavLink to="/" className={({ isActive }) => getClass(isActive)} style={{ textDecoration: "none" }}>
-                    <Home size={18} /> Trang chủ
-                </NavLink>
-            </li>
-
-            <li>
-                <NavLink to="/store" className={({ isActive }) => getClass(isActive)} style={{ textDecoration: "none" }}>
-                    <Store size={18} /> Cửa hàng
-                </NavLink>
-            </li>
-
-            <li>
-                <NavLink to="/quotation" className={({ isActive }) => getClass(isActive)} style={{ textDecoration: "none" }}>
-                    <FileText size={18} /> Báo giá
-                </NavLink>
-            </li>
-
-            <li>
-                <NavLink to="/newproduct" className={({ isActive }) => getClass(isActive)} style={{ textDecoration: "none" }}>
-                    <PackagePlus size={18} /> Sản phẩm mới
-                </NavLink>
-            </li>
-
-            <li>
-                <NavLink to="/featuredproducts" className={({ isActive }) => getClass(isActive)} style={{ textDecoration: "none" }}>
-                    <Star size={18} /> Nổi bật
-                </NavLink>
-            </li>
-
-            <li>
-                <NavLink to="/about" className={({ isActive }) => getClass(isActive)} style={{ textDecoration: "none" }}>
-                    <Info size={18} /> Giới thiệu
-                </NavLink>
-            </li>
+        <ul className={home ? "kido-home-nav" : "menu-container"}>
+            {items.map(({ to, label, icon: Icon }) => (
+                <li key={to}>
+                    <NavLink to={to} className={home ? undefined : ({ isActive }) => getClass(isActive)}
+                        style={home ? undefined : { textDecoration: "none" }}>
+                        {!home && <Icon size={18} />} {label}
+                    </NavLink>
+                </li>
+            ))}
         </ul>
     );
 }

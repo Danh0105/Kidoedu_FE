@@ -3,7 +3,7 @@ import "../../components/user/csss/Carouse.css";
 
 const API = process.env.REACT_APP_API_URL;
 
-function Carousel({ banners = [] }) {
+function Carousel({ banners = [], autoPlay = true }) {
 
     const [activeIndex, setActiveIndex] = useState(0);
     const intervalRef = useRef(null);
@@ -16,7 +16,7 @@ function Carousel({ banners = [] }) {
             clearInterval(intervalRef.current);
         }
 
-        if (banners.length <= 1) return;
+        if (!autoPlay || banners.length <= 1) return;
 
         intervalRef.current = setInterval(() => {
             setActiveIndex((prev) =>
@@ -24,7 +24,7 @@ function Carousel({ banners = [] }) {
             );
         }, 4000);
 
-    }, [banners.length]);
+    }, [autoPlay, banners.length]);
 
     /* ===== INIT AUTO SLIDE ===== */
 
@@ -49,7 +49,7 @@ function Carousel({ banners = [] }) {
 
     }, [startAutoSlide]);
 
-    /* ===== RENDER ===== */
+    const visibleIndex = Math.min(activeIndex, Math.max(0, banners.length - 1));
 
     return (
         <div className="d-flex flex-column align-items-center h-100">
@@ -59,36 +59,33 @@ function Carousel({ banners = [] }) {
                 <div
                     className="carousel-track d-flex"
                     style={{
-                        transform: `translate3d(-${activeIndex * 100}%,0,0)`,
+                        transform: `translate3d(-${visibleIndex * 100}%,0,0)`,
                         transition: "transform 0.5s ease"
                     }}
                 >
 
-                    {banners.map((banner) => {
+                    {banners.map((banner, index) => {
 
                         const imgSrc = banner?.imageUrl
-                            ? `${API}${banner.imageUrl}`
+                            ? (/^https?:\/\//i.test(banner.imageUrl) ? banner.imageUrl : `${API || ""}${banner.imageUrl}`)
                             : "/placeholder.png";
+                        const picture = (
+                            <img src={imgSrc} alt={banner.content || "Chương trình từ KIDO EDU"}
+                                className="w-100 carousel-image" loading="lazy" decoding="async" />
+                        );
 
                         return (
                             <div
                                 className="carousel-slide w-100 flex-shrink-0"
                                 key={banner.id}
+                                aria-hidden={visibleIndex !== index}
                             >
-
-                                <a
-                                    href={banner.linkUrl || "#"}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    <img
-                                        src={imgSrc}
-                                        alt={banner.content || "banner"}
-                                        className="w-100 carousel-image"
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                </a>
+                                {banner.linkUrl ? (
+                                    <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer"
+                                        tabIndex={visibleIndex === index ? undefined : -1}>
+                                        {picture}
+                                    </a>
+                                ) : picture}
 
                             </div>
                         );
@@ -99,22 +96,24 @@ function Carousel({ banners = [] }) {
 
             {/* TABS */}
 
-            <div className="carousel-tabs">
+            {banners.length > 1 && <div className="carousel-tabs">
 
                 {banners.map((banner, index) => (
 
                     <button
                         key={banner.id}
-                        className={`carousel-tab ${activeIndex === index ? "active" : ""
+                        type="button"
+                        aria-pressed={visibleIndex === index}
+                        className={`carousel-tab ${visibleIndex === index ? "active" : ""
                             }`}
                         onClick={() => handleTabClick(index)}
                     >
-                        {banner.content || `Slide ${index + 1}`}
+                        {banner.content || `Chương trình ${index + 1}`}
                     </button>
 
                 ))}
 
-            </div>
+            </div>}
 
         </div>
     );

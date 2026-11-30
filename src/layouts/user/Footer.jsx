@@ -10,7 +10,7 @@ import '../../components/user/css/Footer.css'
 import axios from "axios";
 import ChatbotWidget from "../../components/user/ChatbotWidget";
 
-export default function Footer() {
+export default function Footer({ home = false }) {
     const [showScroll, setShowScroll] = useState(false);
 
     useEffect(() => {
@@ -32,8 +32,8 @@ export default function Footer() {
     };
 
     useEffect(() => {
-        loadBanners();
-    }, []);
+        if (!home) loadBanners().catch(() => {});
+    }, [home]);
     const getBanner = (id) => banners.find(b => b.id === id);
     const BannerBox = ({ id, label, className }) => {
         const banner = getBanner(id);
@@ -52,7 +52,7 @@ export default function Footer() {
         );
     };
     return (
-        <footer className="mt-1 border-top border-3">
+        <footer className={`mt-1 border-top border-3${home ? ' kido-home-footer' : ''}`}>
             <div style={{ backgroundColor: "#ECECE6", color: "#8a8a8a" }}>
                 <div className="footer-hero border-0 mt-4">
                     {/* Dải gradient nhấn thương hiệu */}
@@ -83,6 +83,11 @@ export default function Footer() {
                                             >
                                                 0789 636 979
                                             </a>
+                                            {home && (
+                                                <a className="link-light ms-3" href="https://zalo.me/0789636979">
+                                                    Chat Zalo
+                                                </a>
+                                            )}
                                         </p>
                                         <p className="mb-2">
                                             <FontAwesomeIcon
@@ -530,9 +535,11 @@ export default function Footer() {
 
             </div>
 
-            <BannerBox id={6} label="D — Sticker Trái" className="sticker-left-u-h" />
-            <BannerBox id={7} label="F — Sticker Trái nhỏ" className="sticker-left-a-h" />
-            <BannerBox id={8} label="E — Sticker Phải" className="sticker-right-u-h" />
+            {!home && <>
+                <BannerBox id={6} label="D — Sticker Trái" className="sticker-left-u-h" />
+                <BannerBox id={7} label="F — Sticker Trái nhỏ" className="sticker-left-a-h" />
+                <BannerBox id={8} label="E — Sticker Phải" className="sticker-right-u-h" />
+            </>}
             <ChatbotWidget />
 
         </footer >

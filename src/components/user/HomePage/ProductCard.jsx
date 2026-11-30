@@ -17,7 +17,8 @@ function getViewedProducts() {
 
     try {
         const raw = localStorage.getItem("viewed_products");
-        viewedCache = raw ? JSON.parse(raw) : [];
+        const parsed = raw ? JSON.parse(raw) : [];
+        viewedCache = Array.isArray(parsed) ? parsed : [];
     } catch {
         viewedCache = [];
     }
@@ -30,8 +31,8 @@ function ProductCard({ p, banners }) {
     /* ===== IMAGE ===== */
 
     const imageUrl = useMemo(() => {
-        if (!p?.imageUrl) return "/placeholder.png";
-        return API + p.imageUrl;
+        if (!p?.imageUrl) return null;
+        return /^https?:\/\//i.test(p.imageUrl) ? p.imageUrl : `${API || ""}${p.imageUrl}`;
     }, [p?.imageUrl]);
 
     /* ===== RIBBONS ===== */
@@ -64,9 +65,11 @@ function ProductCard({ p, banners }) {
 
         filtered.unshift({
             productId: p.productId,
+            slug: p.slug,
             productName: p.productName,
             imageUrl: p.imageUrl,
             price: p.price,
+            finalPrice: p.finalPrice,
             basePrice: p.basePrice,
             status: p.status,
         });
@@ -120,10 +123,12 @@ function ProductCard({ p, banners }) {
                     <a
                         href={`/productdetail/${p.slug || p.productId}`}
                         className="product-image-wrapper"
+                        aria-label={p.productName}
                         onClick={saveViewedProduct}
                     >
 
-                        <img
+                        {imageUrl && <img
+                            key={imageUrl}
                             src={imageUrl}
                             alt={p?.productName}
                             loading="lazy"
@@ -135,9 +140,9 @@ function ProductCard({ p, banners }) {
                                 padding: 8,
                             }}
                             onError={(e) => {
-                                e.currentTarget.src = "/placeholder.png";
+                                e.currentTarget.hidden = true;
                             }}
-                        />
+                        />}
 
                     </a>
 
@@ -199,9 +204,7 @@ function ProductCard({ p, banners }) {
 
 function areEqual(prev, next) {
     return (
-        prev.p.productId === next.p.productId &&
-        prev.p.price === next.p.price &&
-        prev.p.basePrice === next.p.basePrice &&
+        prev.p === next.p &&
         prev.banners?.imageUrl === next.banners?.imageUrl
     );
 }
