@@ -5,8 +5,7 @@ import hero from "../../assets/user/home-stem-hero.jpg";
 import BannerMarquee from "../../components/user/shop/BannerMarquee";
 import ProductRail from "../../components/user/shop/ProductRail";
 import ShopProductCard, { ShopProductSkeleton } from "../../components/user/shop/ShopProductCard";
-import { categoryIcon, getViewedProducts, HOTLINE, HOTLINE_TEL } from "../../components/user/shop/shopUtils";
-import { useCategories } from "../../hooks/useCategories";
+import { getViewedProducts, HOTLINE, HOTLINE_TEL } from "../../components/user/shop/shopUtils";
 import { useSEO } from "../../hooks/useSEO";
 import { fetchBannersApi, fetchBannersSlideApi } from "../../services/Banner";
 import { fetchHomeProductsApi } from "../../services/Product";
@@ -51,7 +50,6 @@ function SectionHead({ title, to, children }) {
 }
 
 export default function Home() {
-    const { roots } = useCategories();
     const [home, setHome] = useState(null);
     const [failed, setFailed] = useState(false);
     const [reload, setReload] = useState(0);
@@ -139,26 +137,6 @@ export default function Home() {
                         </Link>
                     </div>
                 </section>
-
-                {/* Danh mục dạng icon */}
-                {roots.length > 0 && (
-                    <section className="ks-box ks-catgrid-box" aria-labelledby="home-cats">
-                        <h2 id="home-cats" className="visually-hidden">Danh mục sản phẩm</h2>
-                        <ul className="ks-catgrid">
-                            {roots.map((c) => {
-                                const Icon = categoryIcon(c.name);
-                                return (
-                                    <li key={c.id}>
-                                        <Link to={`/store?cat=${c.id}`}>
-                                            <span className="ks-catgrid-icon"><Icon size={26} aria-hidden="true" /></span>
-                                            <span>{c.name}</span>
-                                        </Link>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </section>
-                )}
 
                 {/* Khuyến mãi online */}
                 {deal && (

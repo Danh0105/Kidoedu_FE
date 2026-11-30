@@ -310,7 +310,7 @@ export default function ProductDetail() {
                                     {manual.steps.length > 0 && <ol className="ks-manual-steps">{manual.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
                                 </section>
                             )}
-                            <section className="ks-box"><ProductReviewSummary average={4.9} total={69} distribution={{ 5: 62, 4: 5, 3: 2, 2: 0, 1: 0 }} /></section>
+                            <section className="ks-box ks-review"><ProductReviewSummary average={4.9} total={69} distribution={{ 5: 62, 4: 5, 3: 2, 2: 0, 1: 0 }} /></section>
                         </div>
                         <aside className="ks-detail-info-side">
                             <section className="ks-box ks-specs" aria-labelledby="pd-specs">

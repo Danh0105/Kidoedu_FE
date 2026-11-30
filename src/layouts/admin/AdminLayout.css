@@ -21,20 +21,6 @@
     outline-offset: 3px;
 }
 
-.kido-skip {
-    position: fixed;
-    top: .5rem;
-    left: .5rem;
-    z-index: 1040;
-    padding: .7rem 1rem;
-    color: var(--kido-text);
-    background: white;
-    border-radius: .5rem;
-    transform: translateY(-150%);
-}
-
-.kido-skip:focus { transform: none; }
-
 .kido-desktop-nav {
     position: sticky;
     top: 0;

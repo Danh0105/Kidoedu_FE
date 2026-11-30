@@ -34,7 +34,6 @@ export default function Layout({ title }) {
         <div className="kido-admin">
             <Snackbar open={forbidden} autoHideDuration={4000} onClose={() => setForbidden(false)}
                 message="Không có quyền" anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
-            <a className="kido-skip" href="#admin-content">Đến nội dung chính</a>
             <div className="kido-desktop-nav"><Sidebar /></div>
             <dialog
                 className="kido-mobile-nav"
