@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     ArrowRight, BookOpen, Boxes, ChevronDown, Cpu, FlaskConical, Headphones,
-    Laptop, LayoutGrid, ShieldCheck, Snowflake, Truck,
+    FileText, Laptop, LayoutGrid, ShieldCheck, Snowflake, Tag, Truck,
 } from "lucide-react";
 import hero from "../../assets/user/home-stem-hero.jpg";
 import Carousel from "../../components/user/Carousel";
@@ -56,13 +56,13 @@ function getViewedProducts() {
     }
 }
 
-function ProductSection({ title, products, frame, to, loading, failed, onRetry }) {
+function ProductSection({ title, products, frame, to, loading, failed, onRetry, deal = false }) {
     if (!products.length && !loading && !failed && !to) return null;
 
     return (
-        <section className="kido-home-section">
+        <section className={`kido-home-section${deal ? " kido-home-deals" : ""}`}>
             <div className="kido-home-section-heading">
-                <h2>{title}</h2>
+                <h2>{deal && <Tag size={22} aria-hidden="true" />}{title}</h2>
                 {to && <Link to={to}>Xem tất cả <ArrowRight size={16} /></Link>}
             </div>
             {loading ? (
@@ -153,25 +153,43 @@ export default function Home() {
     return (
         <main className="kido-home" id="home-content">
             <div className="kido-home-container">
-                <section className="kido-home-hero" aria-labelledby="home-hero-title">
-                    <div className="kido-home-hero-copy">
-                        <p className="kido-home-eyebrow">Công nghệ giáo dục</p>
-                        <h1 id="home-hero-title">Thiết bị cho lớp học <span>hiện đại.</span></h1>
-                        <p className="kido-home-hero-description">
-                            Khám phá bộ học cụ STEM, robot giáo dục và giải pháp công nghệ cho trường học.
-                        </p>
-                        <div className="kido-home-hero-actions">
-                            <Link to="/store" className="kido-home-button kido-home-button-primary">
-                                Khám phá cửa hàng <ArrowRight size={19} />
-                            </Link>
-                            <Link to="/quotation" className="kido-home-button kido-home-button-secondary">
-                                Xem báo giá
-                            </Link>
-                        </div>
-                    </div>
-                    <img className="kido-home-hero-image" src={hero} width="1250" height="937"
-                        fetchPriority="high" alt="Hai học sinh cùng lắp ráp robot trong lớp học STEM" />
-                </section>
+                <div className="kido-home-campaign-layout">
+                    {campaignSlides.length ? (
+                        <section className="kido-home-campaigns" aria-labelledby="home-hero-title">
+                            <h1 className="visually-hidden" id="home-hero-title">Thiết bị giáo dục KIDO EDU</h1>
+                            <Carousel banners={campaignSlides} autoPlay={false} />
+                        </section>
+                    ) : (
+                        <section className="kido-home-hero" aria-labelledby="home-hero-title">
+                            <div className="kido-home-hero-copy">
+                                <p className="kido-home-eyebrow">Công nghệ giáo dục</p>
+                                <h1 id="home-hero-title">Thiết bị cho lớp học <span>hiện đại.</span></h1>
+                                <p className="kido-home-hero-description">
+                                    Khám phá bộ học cụ STEM, robot giáo dục và giải pháp công nghệ cho trường học.
+                                </p>
+                                <div className="kido-home-hero-actions">
+                                    <Link to="/store" className="kido-home-button kido-home-button-primary">
+                                        Khám phá cửa hàng <ArrowRight size={19} />
+                                    </Link>
+                                </div>
+                            </div>
+                            <img className="kido-home-hero-image" src={hero} width="1250" height="937"
+                                fetchPriority="high" alt="Hai học sinh cùng lắp ráp robot trong lớp học STEM" />
+                        </section>
+                    )}
+                    <aside className="kido-home-campaign-shortcuts" aria-label="Lối tắt mua sắm">
+                        <Link to="/store?discount=1">
+                            <Tag aria-hidden="true" size={25} />
+                            <span><strong>Sản phẩm giảm giá</strong><small>Xem trong cửa hàng</small></span>
+                            <ArrowRight aria-hidden="true" size={19} />
+                        </Link>
+                        <Link to="/quotation">
+                            <FileText aria-hidden="true" size={25} />
+                            <span><strong>Báo giá thiết bị</strong><small>Xem bảng giá KIDO EDU</small></span>
+                            <ArrowRight aria-hidden="true" size={19} />
+                        </Link>
+                    </aside>
+                </div>
 
                 <section className="kido-home-section kido-home-categories" aria-labelledby="home-category-title">
                     <div className="kido-home-section-heading">
@@ -199,19 +217,10 @@ export default function Home() {
                     </ul>
                 </section>
 
-                <div className="kido-home-services" aria-label="Hỗ trợ mua hàng">
-                    {serviceLinks.map(({ icon: Icon, title, detail, to }) => {
-                        const content = <><Icon size={23} /><span><strong>{title}</strong><small>{detail}</small></span></>;
-                        return to.startsWith("tel:")
-                            ? <a key={to} href={to}>{content}</a>
-                            : <Link key={to} to={to}>{content}</Link>;
-                    })}
-                </div>
-
                 {(promotions.length ? promotions : [{ name: "Sản phẩm khuyến mãi", products: products?.promotionProducts ?? [] }])
                     .map((promotion) => (
                         <ProductSection key={promotion.id ?? promotion.name} title={promotion.name}
-                            products={promotion.products} frame={featuredFrame} />
+                            products={promotion.products} frame={featuredFrame} deal />
                     ))}
 
                 <ProductSection title="Sản phẩm nổi bật" products={(products?.featuredProducts ?? []).slice(0, 8)}
@@ -220,13 +229,15 @@ export default function Home() {
                 <ProductSection title="Sản phẩm mới" products={(products?.newProducts ?? []).slice(0, 8)}
                     frame={newFrame} to="/newproduct" loading={loading} failed={productsFailed} onRetry={retryProducts} />
 
-                {!!campaignSlides.length && (
-                    <section className="kido-home-section kido-home-campaigns" aria-label="Chương trình từ KIDO EDU">
-                        <Carousel banners={campaignSlides} autoPlay={false} />
-                    </section>
-                )}
-
                 <ProductSection title="Sản phẩm đã xem" products={viewedProducts} frame={featuredFrame} />
+                <div className="kido-home-services" aria-label="Hỗ trợ mua hàng">
+                    {serviceLinks.map(({ icon: Icon, title, detail, to }) => {
+                        const content = <><Icon size={23} /><span><strong>{title}</strong><small>{detail}</small></span></>;
+                        return to.startsWith("tel:")
+                            ? <a key={to} href={to}>{content}</a>
+                            : <Link key={to} to={to}>{content}</Link>;
+                    })}
+                </div>
             </div>
         </main>
     );

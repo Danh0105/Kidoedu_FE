@@ -33,17 +33,14 @@ function HomeHeader({ cartCount, isLoggedIn, logout }) {
                     <img src={logo} alt="" width="58" height="58" />
                     <span>KIDO EDU</span>
                 </Link>
-                <nav className="kido-home-desktop-nav" aria-label="Điều hướng chính"><Menu home /></nav>
+                <form className="kido-home-search" role="search" onSubmit={search}>
+                    <input type="search" name="q" aria-label="Từ khóa tìm kiếm" placeholder="Tìm robot, bộ STEM, thiết bị dạy học…" required />
+                    <button type="submit" aria-label="Tìm"><Search size={19} /></button>
+                </form>
                 <div className="kido-home-header-actions">
-                    <details className="kido-home-header-details">
-                        <summary className="kido-home-icon-button" aria-label="Tìm kiếm"><Search size={19} /></summary>
-                        <form className="kido-home-header-popup kido-home-search" role="search" onSubmit={search}>
-                            <input type="search" name="q" aria-label="Từ khóa tìm kiếm" placeholder="Tìm sản phẩm…" required />
-                            <button type="submit">Tìm</button>
-                        </form>
-                    </details>
                     <Link to="/cart" className="kido-home-icon-button" aria-label={`Giỏ hàng (${cartCount})`}>
                         <ShoppingCart size={19} />
+                        <span className="kido-home-action-label">Giỏ hàng</span>
                         {cartCount > 0 && <span className="kido-home-cart-count">{cartCount}</span>}
                     </Link>
                     {isLoggedIn ? (
@@ -55,7 +52,7 @@ function HomeHeader({ cartCount, isLoggedIn, logout }) {
                             </div>
                         </details>
                     ) : (
-                        <Link to="/login" className="kido-home-icon-button" aria-label="Đăng nhập"><UserRound size={19} /></Link>
+                        <Link to="/login" className="kido-home-icon-button" aria-label="Đăng nhập"><UserRound size={19} /><span className="kido-home-action-label">Đăng nhập</span></Link>
                     )}
                     <details className="kido-home-header-details kido-home-mobile-nav">
                         <summary className="kido-home-icon-button" aria-label="Mở menu"><MenuIcon size={19} /></summary>
@@ -63,6 +60,7 @@ function HomeHeader({ cartCount, isLoggedIn, logout }) {
                     </details>
                 </div>
             </div>
+            <nav className="kido-home-desktop-nav kido-home-container" aria-label="Điều hướng chính"><Menu home /></nav>
         </header>
     );
 }
