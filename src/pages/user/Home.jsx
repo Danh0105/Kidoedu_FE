@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, FileText, Headphones, ShieldCheck, Tag, Truck, Zap, RotateCcw } from "lucide-react";
 import hero from "../../assets/user/home-stem-hero.jpg";
-import Carousel from "../../components/user/Carousel";
+import BannerMarquee from "../../components/user/shop/BannerMarquee";
 import ProductRail from "../../components/user/shop/ProductRail";
 import ShopProductCard, { ShopProductSkeleton } from "../../components/user/shop/ShopProductCard";
 import { categoryIcon, getViewedProducts, HOTLINE, HOTLINE_TEL } from "../../components/user/shop/shopUtils";
@@ -114,7 +114,7 @@ export default function Home() {
                 <section className="ks-hero" aria-label="Chương trình nổi bật">
                     <div className="ks-hero-main">
                         {campaignSlides.length ? (
-                            <Carousel banners={campaignSlides} autoPlay={false} />
+                            <BannerMarquee banners={campaignSlides} />
                         ) : (
                             <div className="ks-hero-fallback">
                                 <div>

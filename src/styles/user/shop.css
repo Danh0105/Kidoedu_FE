@@ -25,9 +25,17 @@
 .ks-center { display: flex; justify-content: center; margin-top: 16px; }
 
 /* ------------------------------ Dải khuyến mãi trên cùng ------------------------------ */
-.ks-top-promo { background: #0a1b30; display: flex; justify-content: center; overflow: hidden; }
-.ks-top-promo a { display: block; width: 100%; }
-.ks-top-promo img { display: block; width: 100%; max-width: 1920px; margin-inline: auto; height: auto; max-height: 64px; object-fit: cover; }
+.ks-top-promo { background: #0a1b30; overflow: hidden; }
+.ks-top-promo a { display: block; }
+.ks-top-promo-track { display: flex; width: max-content; animation: ks-marquee 40s linear infinite; }
+.ks-top-promo:hover .ks-top-promo-track { animation-play-state: paused; }
+.ks-top-promo-half { display: flex; flex-shrink: 0; }
+.ks-top-promo img { display: block; height: 56px; width: auto; max-width: none; flex-shrink: 0; }
+@keyframes ks-marquee { to { transform: translateX(-50%); } }
+@media (max-width: 600px) {
+    .ks-top-promo img { height: 34px; }
+    .ks-top-promo-track { animation-duration: 25s; }
+}
 
 /* ------------------------------ Header ------------------------------ */
 .ks-header { position: sticky; top: 0; z-index: 1030; box-shadow: 0 1px 0 var(--ks-line); }
@@ -201,6 +209,13 @@
 .ks-hero { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 12px; }
 .ks-hero > *, .ks-hero-side > *, .ks-detail-grid > *, .ks-detail-info > *, .ks-mainbar-inner > * { min-width: 0; }
 .ks-hero-main { background: #fff; border-radius: var(--ks-radius); overflow: hidden; }
+.ks-bm { overflow: hidden; height: clamp(180px, 24vw, 300px); }
+.ks-bm-track { display: flex; width: max-content; height: 100%; animation: ks-marquee 36s linear infinite; }
+.ks-bm:hover .ks-bm-track, .ks-bm:focus-within .ks-bm-track { animation-play-state: paused; }
+.ks-bm-half { display: flex; flex-shrink: 0; height: 100%; }
+.ks-bm-item { height: 100%; flex-shrink: 0; padding-right: 10px; }
+.ks-bm-item a { display: block; height: 100%; }
+.ks-bm-item img { display: block; height: 100%; width: auto; max-width: none; border-radius: 10px; }
 .ks-hero-main .carousel-image { height: clamp(200px, 26vw, 320px); object-fit: contain; background: #fff; display: block; }
 .ks-hero-main .carousel-tabs { background: #fff; padding: 0; border-top: 1px solid var(--ks-line); overflow-x: auto; justify-content: flex-start; flex-wrap: nowrap; }
 .ks-hero-main .carousel-tab { flex: 1; padding: 10px 12px; font-size: .84rem; white-space: nowrap; color: var(--ks-muted); border-bottom: 2px solid transparent; }
@@ -423,6 +438,7 @@
     .ks-box { padding: 12px; margin-top: 10px; }
     .ks-section-head h2 { font-size: 1.1rem; }
     .ks-hero-main .carousel-image { height: auto; aspect-ratio: 2 / 1; }
+    .ks-bm { height: 150px; }
     .ks-hero-fallback { grid-template-columns: 1.2fr 1fr; min-height: 180px; }
     .ks-hero-fallback > div { padding: 14px; }
     .ks-catgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

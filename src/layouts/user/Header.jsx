@@ -74,12 +74,22 @@ function TopPromo() {
         return () => { active = false; };
     }, []);
     if (!banner) return null;
-    const img = <img src={imgUrl(banner.imageUrl)} alt={banner.content || "Chương trình khuyến mãi KIDO EDU"} />;
+    const alt = banner.content || "Chương trình khuyến mãi KIDO EDU";
+    // Lặp ảnh thành 2 nửa giống hệt nhau, trượt -50% để chạy ngang liền mạch
+    const half = Array.from({ length: 4 }, (_, i) => (
+        <img key={i} src={imgUrl(banner.imageUrl)} alt={i === 0 ? alt : ""} draggable="false" />
+    ));
+    const track = (
+        <div className="ks-top-promo-track">
+            <div className="ks-top-promo-half">{half}</div>
+            <div className="ks-top-promo-half" aria-hidden="true">{half}</div>
+        </div>
+    );
     return (
         <div className="ks-top-promo">
             {banner.linkUrl
-                ? <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer">{img}</a>
-                : img}
+                ? <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer" aria-label={alt}>{track}</a>
+                : track}
         </div>
     );
 }
