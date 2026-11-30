@@ -1,22 +1,25 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import { NavLink, useParams } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import axios from "axios";
-import ProductInfoPanel from "../../components/user/ProductInfoPanel";
+import { ChevronDown, ChevronLeft, ChevronRight, FileText, Link2, PlayCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { ProductSpecs } from "../../components/user/ProductSpecs";
-import "../../components/user/css/ProductDetail.css";
-import { addToCartHelper } from "../../utils/addToCartHelper";
-import { CartContext } from "../../hooks/CartContext";
 import ProductReviewSummary from "../../components/user/ProductReviewSummary";
-import ProductCard from "../../components/user/HomePage/ProductCard";
+import BuyBox from "../../components/user/shop/BuyBox";
+import ProductRail from "../../components/user/shop/ProductRail";
+import { imgUrl, normalizeProduct, saveViewedProduct } from "../../components/user/shop/shopUtils";
+import { useCategories } from "../../hooks/useCategories";
 
 const PLACEHOLDER = "/placeholder-800x800.png";
 
-/* ======================================================================
-   Helper: CautionNotes (không đổi)
-   ====================================================================== */
+const variantImages = (v) => {
+    const img = v?.imageUrl;
+    if (!img) return [];
+    if (typeof img === "string") return [img];
+    if (Array.isArray(img)) return img.map((x) => (typeof x === "string" ? x : x?.imageUrl)).filter(Boolean);
+    return [img.imageUrl || img.image_url || img.url].filter(Boolean);
+};
+
+/* Ghi chú an toàn / lưu ý sử dụng (giữ nguyên logic cũ) */
 const CautionNotes = ({ notes, maxVisible = 6, title = "Lưu ý quan trọng" }) => {
     const [expanded, setExpanded] = useState(false);
 
@@ -86,500 +89,246 @@ const CautionNotes = ({ notes, maxVisible = 6, title = "Lưu ý quan trọng" })
     );
 };
 
-/* ======================================================================
-   Component chính: ProductDetail (phiên bản đã sửa an toàn)
-   ====================================================================== */
-export default function ProductDetail() {
-    const { slug } = useParams();
-    const [product, setProduct] = useState(null);
-    const [images, setImages] = useState([PLACEHOLDER]);
-    const [nav1, setNav1] = useState(null);
-    const [nav2, setNav2] = useState(null);
-    const [activeTab, setActiveTab] = useState("desc");
-    const [specs, setSpecs] = useState([]);
-    const { addToCartContext, setCartCount } = useContext(CartContext);
-    const [mainImage, setMainImage] = useState(null);
-    const detailSectionRef = useRef(null);
-    const reviewSectionRef = useRef(null);
-    const [relatedProducts, setRelatedProducts] = useState([]);
-    /* ===========================================================
-       Lấy sản phẩm từ API (safe parsing)
-       =========================================================== */
-    const chunkArray = (arr, size) => {
-        const result = [];
-        for (let i = 0; i < arr.length; i += size) {
-            result.push(arr.slice(i, i + size));
-        }
-        return result;
-    };
-
-    const groupedProducts = chunkArray(relatedProducts, 4);
-    useEffect(() => {
-        if (!product?.categoryId) return;
-
-        (async () => {
-            try {
-                const { data } = await axios.get(
-                    `${process.env.REACT_APP_API_URL}/products`,
-                    {
-                        params: {
-                            categoryId: product.categoryId,
-                            limit: 8,
-                        },
-                    }
-                );
-
-                const list = data?.data ?? data ?? [];
-
-                // Loại bỏ chính sản phẩm hiện tại
-                const filtered = list.filter(
-                    (item) => item.slug !== product.slug
-                );
-                console.log("Related products:", filtered);
-                setRelatedProducts(filtered);
-            } catch (err) {
-                console.error("Lỗi lấy sản phẩm cùng danh mục:", err);
-                setRelatedProducts([]);
-            }
-        })();
-    }, [product]);
-    useEffect(() => {
-
-        if (!slug) return;
-
-        (async () => {
-            try {
-                const { data } = await axios.get(
-                    `${process.env.REACT_APP_API_URL}/products/slug/${slug}`
-                );
-
-                const prod = data?.data ?? data;
-                console.log(prod);
-
-                setProduct(prod);
-
-                /* =======================
-                   1) Ảnh sản phẩm
-                   ======================= */
-                const prodImages = Array.isArray(prod?.images)
-                    ? prod.images
-                        .map(i =>
-                            typeof i === "string"
-                                ? i
-                                : i?.imageUrl ||
-                                null
-                        )
-                        .filter(Boolean)
-                    : [];
-
-                /* =======================
-                   2) Ảnh biến thể
-                   ======================= */
-                const variantImages = Array.isArray(prod?.variants)
-                    ? prod.variants.flatMap(v => {
-                        const img = v?.imageUrl || null;
-
-                        if (!img) return [];
-
-                        if (typeof img === "string") return [img];
-
-                        if (Array.isArray(img))
-                            return img
-                                .map(it =>
-                                    typeof it === "string"
-                                        ? it
-                                        : it?.imageUrl || null
-                                )
-                                .filter(Boolean);
-
-                        if (typeof img === "object")
-                            return [
-                                img.imageUrl ||
-                                img.image_url ||
-                                img.url ||
-                                null,
-                            ].filter(Boolean);
-
-                        return [];
-                    })
-                    : [];
-
-                /* =======================
-                   3) Gộp ảnh (unique)
-                   ======================= */
-                const merged = [...new Set([...variantImages, ...prodImages])];
-
-                setImages(merged.length ? merged : [PLACEHOLDER]);
-                setMainImage((merged.length ? merged[0] : PLACEHOLDER));
-                /* =======================
-                   4) Specs
-                   ======================= */
-                const firstVariant = prod?.variants?.[0] ?? null;
-
-
-                const initialSpecs =
-                    prod?.variants?.find(v => v?.isActive)?.specs ??
-                    firstVariant?.specs ??
-                    [];
-                console.log(initialSpecs);
-                setSpecs(Array.isArray(initialSpecs) ? [...initialSpecs] : []);
-            } catch (err) {
-                console.error("Lỗi khi lấy sản phẩm:", err);
-                setProduct(null);
-                setImages([PLACEHOLDER]);
-                setSpecs([]);
-            }
-        })();
-    }, [slug]);
-
-
-    /* callback khi ProductInfoPanel load variants (chứa ảnh) */
-
-    const descHtml = product?.longDescription || "";
-
-    /* ===========================================================
-       Parse hướng dẫn sử dụng (giữ nguyên)
-       =========================================================== */
-    const notes = useMemo(() => product?.cautionNotes ?? null, [product]);
-
-    const manual = useMemo(() => {
-        const raw = product?.userManual;
-        if (!raw) return null;
-
-        let pdf = raw.pdf || null;
-        let video = raw.video || null;
-        let steps = [];
-
-        if (Array.isArray(raw.steps)) {
-            raw.steps.forEach((item) => {
-                if (typeof item === "string") {
-                    try {
-                        const parsed = JSON.parse(item);
-                        if (!pdf && parsed.pdf) pdf = parsed.pdf;
-                        if (!video && parsed.video) video = parsed.video;
-
-                        if (Array.isArray(parsed.steps)) {
-                            steps.push(...parsed.steps.filter((s) => typeof s === "string"));
-                        }
-                    } catch {
-                        steps.push(item);
-                    }
-                } else if (typeof item === "object" && item?.text) {
-                    steps.push(item.text);
-                }
-            });
-        }
-
-        if (!steps.length && raw.text) steps.push(raw.text);
-
-        return { pdf, video, steps };
-    }, [product]);
-
-    const origin = product?.origin ?? null;
-    const stock = typeof product?.stock_quantity === "number" ? product.stock_quantity : null;
-
-    const mainSettings = { arrows: false, fade: true, dots: false, adaptiveHeight: true };
-    const thumbSettings = {
-        slidesToShow: 4,
-        swipeToSlide: true,
-        focusOnSelect: true,
-        arrows: false,
-        dots: false,
-        responsive: [
-            { breakpoint: 992, settings: { slidesToShow: 5 } },
-            { breakpoint: 768, settings: { slidesToShow: 4 } },
-            { breakpoint: 576, settings: { slidesToShow: 4 } },
-        ],
-    };
-
-
-    const relatedSettings = {
-        dots: false,
-        arrows: true,
-        infinite: groupedProducts.length > 1,
-        slidesToShow: 1,
-        slidesToScroll: 1,
-        speed: 500,
-    };
-    useEffect(() => {
-        if (product?.productName) {
-            document.title = `${product.productName} | KIDO EDU`;
-        } else {
-            document.title = "Đang tải sản phẩm... | KIDO EDU";
-        }
-    }, [product]);
-    /* ===========================================================
-       Render
-       =========================================================== */
+function Gallery({ images, index, setIndex, name }) {
+    const count = images.length;
+    const go = (d) => setIndex((i) => (i + d + count) % count);
     return (
-        <div className="container py-4 bg-white">
-            {/* Breadcrumb */}
-            <nav style={{ "--bs-breadcrumb-divider": "'>'" }} aria-label="breadcrumb">
-                <ol className="breadcrumb mb-3">
-                    <li className="breadcrumb-item">
-                        <NavLink to="/store">Cửa hàng</NavLink>
-                    </li>
-                    <li className="breadcrumb-item active" aria-current="page">
-                        Chi tiết
-                    </li>
-                </ol>
-            </nav>
-
-            <div className="row g-4">
-                {/* Image Gallery */}
-                <div className="col-12 col-md-6 bg-white  p-3">
-
-                    <div className="dmx-gallery position-relative">
-
-                        {/* ===== SLIDER ẢNH LỚN ===== */}
-                        <Slider {...mainSettings} asNavFor={nav2} ref={setNav1}>
-                            {[mainImage, ...images.filter(img => img !== mainImage)].map((src, i) => (
-                                <div key={i} className="dmx-image-container">
-                                    <img
-                                        src={process.env.REACT_APP_API_URL + src}
-                                        className="dmx-main-image"
-                                        onError={(e) => (e.currentTarget.src = PLACEHOLDER)}
-                                    />
-                                </div>
-                            ))}
-                        </Slider>
-
-
-                        {/* Nút chuyển trái/phải */}
-                        <button className="dmx-prev" onClick={() => nav1?.slickPrev()}>
-                            <i className="bi bi-chevron-left"></i>
-                        </button>
-
-                        <button className="dmx-next" onClick={() => nav1?.slickNext()}>
-                            <i className="bi bi-chevron-right"></i>
-                        </button>
-                    </div>
-
-                    {/* ===== SLIDE THUMBNAIL BÊN DƯỚI ===== */}
-                    <div className="dmx-thumb-wrapper mt-3">
-                        <Slider {...thumbSettings} asNavFor={nav1} ref={setNav2}>
-                            {images.map((src, i) => (
-                                <div key={i} className="dmx-thumb-item">
-                                    <img
-                                        src={process.env.REACT_APP_API_URL + src}
-                                        alt={`Thumb ${i + 1}`}
-                                        className="dmx-thumb-img"
-                                        onError={(e) => (e.currentTarget.src = PLACEHOLDER)}
-                                    />
-                                </div>
-                            ))}
-                        </Slider>
-                    </div>
-
-                    <div className="dmx-tabs">
-                        <div
-                            className="dmx-tab"
-                            onClick={() => {
-                                setActiveTab("specs");
-                                detailSectionRef.current?.scrollIntoView({
-                                    behavior: "smooth",
-                                    block: "start",
-                                });
-                            }}
-                        >
-                            <div className="dmx-icon-box">
-                                <i className="bi bi-box"></i>
-                            </div>
-                            <span>Thông số kỹ thuật</span>
-                        </div>
-
-                        <div
-                            className="dmx-tab"
-                            onClick={() => {
-                                setActiveTab("desc");
-                                detailSectionRef.current?.scrollIntoView({
-                                    behavior: "smooth",
-                                    block: "start",
-                                });
-                            }}
-                        >
-                            <div className="dmx-icon-box">
-                                <i className="bi bi-info-circle"></i>
-                            </div>
-                            <span>Mô tả sản phẩm</span>
-                        </div>
-
-                        <div
-                            className="dmx-tab rating-tab"
-                            onClick={() => {
-                                reviewSectionRef.current?.scrollIntoView({
-                                    behavior: "smooth",
-                                    block: "start",
-                                });
-
-                            }}
-                        >
-                            <div className="dmx-icon-box">
-                                <i className="bi bi-pencil"></i>
-                                <div className="rating-badge">4.9</div>
-                            </div>
-                            <span>Đánh giá sản phẩm</span>
-                        </div>
-                    </div>
-                    {/* SHORT DESCRIPTION */}
-                    <div className="feature-list-wrapper mb-3 dmx-tabs ps-5 ">
-                        <div dangerouslySetInnerHTML={{ __html: product?.shortDescription ?? "" }} />
-                    </div>
-                </div>
-
-                {/* Product Info */}
-                <div className="col-12 col-lg-6">
-                    <ProductInfoPanel
-                        product={product}
-                        onAddToCart={({ product, variant, quantity, selectedAttr }) =>
-                            addToCartHelper({
-                                product,
-                                variant,
-                                quantity,
-                                selectedAttr,
-                                setCartCount,
-                                addToCartContext,
-                            })
-                        }
-                        onVariantChange={(variant) => {
-                            // 1. Cập nhật ảnh
-                            const imgs = [];
-
-                            if (variant.imageUrl) {
-                                if (typeof variant.imageUrl === "string") imgs.push(variant.imageUrl);
-                                else if (Array.isArray(variant.imageUrl))
-                                    imgs.push(...variant.imageUrl.filter(Boolean));
-                                else if (variant.imageUrl?.imageUrl)
-                                    imgs.push(variant.imageUrl.imageUrl);
-                            }
-
-                            // Nếu không có ảnh variant thì dùng ảnh sản phẩm
-                            if (imgs.length === 0) {
-                                imgs.push(...product.images.map(i => typeof i === "string" ? i : i.imageUrl));
-                            }
-
-                            if (imgs.length > 0) {
-                                setMainImage(imgs[0]);
-                            } else {
-                                setMainImage(product.images?.[0]?.imageUrl || product.images?.[0] || PLACEHOLDER);
-                            }
-
-
-                            // 2. Cập nhật specs
-                            setSpecs(variant.specs ?? []);
-                        }}
-                    />
-
-
-
-                    {/* Origin + Stock */}
-                    <div className="d-flex flex-wrap gap-2 mt-3">
-                        {origin && (
-                            <span className="badge bg-secondary-subtle text-secondary-emphasis">
-                                <i className="bi bi-geo-alt me-1" /> Xuất xứ: <strong>{origin}</strong>
-                            </span>
-                        )}
-                        {typeof stock === "number" && (
-                            <span
-                                className={`badge ${stock > 0
-                                    ? "bg-success-subtle text-success-emphasis"
-                                    : "bg-danger-subtle text-danger-emphasis"
-                                    }`}
-                            >
-                                <i className="bi bi-box-seam me-1" /> Tồn kho: <strong>{stock}</strong>
-                            </span>
-                        )}
-                    </div>
-                </div>
+        <div className="ks-gallery">
+            <div className="ks-gallery-main">
+                <img src={imgUrl(images[index]) || PLACEHOLDER} alt={name}
+                    onError={(e) => { e.currentTarget.src = PLACEHOLDER; }} />
+                {count > 1 && <>
+                    <button type="button" className="ks-gallery-nav ks-gallery-prev" onClick={() => go(-1)} aria-label="Ảnh trước"><ChevronLeft size={22} /></button>
+                    <button type="button" className="ks-gallery-nav ks-gallery-next" onClick={() => go(1)} aria-label="Ảnh sau"><ChevronRight size={22} /></button>
+                    <span className="ks-gallery-count">{index + 1}/{count}</span>
+                </>}
             </div>
-
-            {/* Tabs */}
-            <div className="row mt-4" ref={detailSectionRef}>
-                <div className="col-12">
-                    <ul className="nav nav-tabs rounded-top overflow-auto bg-success" style={{ border: 'none' }}>
-                        {[
-                            { key: "desc", label: "Chi tiết sản phẩm" },
-                            { key: "specs", label: "Thông số kỹ thuật" },
-                            { key: "notes", label: "Lưu ý" },
-                            { key: "manual", label: "Hướng dẫn sử dụng" },
-                        ].map((tab) => (
-                            <li key={tab.key} className="nav-item">
-                                <button
-                                    className={`nav-link  ${activeTab === tab.key ? "active" : "text-white"}`}
-                                    onClick={() => setActiveTab(tab.key)}
-                                >
-                                    {tab.label}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-
-                    <div className="bg-white p-3 rounded-bottom shadow-sm border border-top-0">
-                        {activeTab === "desc" && <div dangerouslySetInnerHTML={{ __html: descHtml }} />}
-                        {activeTab === "specs" && <ProductSpecs specs={specs} />}
-                        {activeTab === "notes" && <CautionNotes notes={notes} />}
-                        {activeTab === "manual" && (
-                            <div className="vstack gap-3">
-                                <div className="d-flex flex-wrap gap-2">
-                                    {manual?.pdf && (
-                                        <a href={manual.pdf} target="_blank" rel="noreferrer"
-                                            className="btn btn-sm btn-outline-primary">
-                                            <i className="bi bi-file-earmark-pdf me-1" /> Xem hướng dẫn PDF
-                                        </a>
-                                    )}
-                                    {manual?.video && (
-                                        <a href={manual.video} target="_blank" rel="noreferrer"
-                                            className="btn btn-sm btn-outline-danger">
-                                            <i className="bi bi-play-circle me-1" /> Xem video hướng dẫn
-                                        </a>
-                                    )}
-                                </div>
-
-                                {manual?.steps?.length ? (
-                                    <ol className="ps-3 mb-0">
-                                        {manual.steps.map((step, idx) => (
-                                            <li key={idx} className="mb-1">{step}</li>
-                                        ))}
-                                    </ol>
-                                ) : (
-                                    <p className="text-muted mb-0">Chưa có hướng dẫn sử dụng chi tiết.</p>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-            <div ref={reviewSectionRef}>
-                <ProductReviewSummary
-                    average={4.9}
-                    total={69}
-                    distribution={{
-                        5: 62,
-                        4: 5,
-                        3: 2,
-                        2: 0,
-                        1: 0,
-                    }}
-                />
-            </div>
-            <h2 className="mt-4 mb-2 fw-bold">Sản phẩm liên quan</h2>
-            {relatedProducts.length > 0 ? (
-                <Slider {...relatedSettings}>
-                    {groupedProducts.map((group, index) => (
-                        <div key={index}>
-                            <div className="row g-3">
-                                {group.map((p) => (
-                                    <ProductCard key={p.productId} p={p} />
-                                ))}
-                            </div>
-                        </div>
+            {count > 1 && (
+                <ul className="ks-thumbs">
+                    {images.map((src, i) => (
+                        <li key={src}>
+                            <button type="button" aria-label={`Xem ảnh ${i + 1}`} aria-current={i === index}
+                                className={i === index ? "is-active" : undefined} onClick={() => setIndex(i)}>
+                                <img src={imgUrl(src)} alt="" loading="lazy" onError={(e) => { e.currentTarget.src = PLACEHOLDER; }} />
+                            </button>
+                        </li>
                     ))}
-                </Slider>
-            ) : (
-                <p className="text-muted">
-                    Không tìm thấy sản phẩm liên quan nào.
-                </p>
+                </ul>
             )}
         </div>
+    );
+}
+
+function parseManual(raw) {
+    if (!raw) return null;
+    if (typeof raw === "string") {
+        try { raw = JSON.parse(raw); } catch { return { pdf: null, video: null, steps: [raw] }; }
+    }
+    let pdf = raw.pdf || null;
+    let video = raw.video || null;
+    const steps = [];
+    (Array.isArray(raw.steps) ? raw.steps : []).forEach((item) => {
+        if (typeof item === "string") {
+            try {
+                const parsed = JSON.parse(item);
+                if (!pdf && parsed.pdf) pdf = parsed.pdf;
+                if (!video && parsed.video) video = parsed.video;
+                if (Array.isArray(parsed.steps)) steps.push(...parsed.steps.filter((s) => typeof s === "string"));
+            } catch { steps.push(item); }
+        } else if (item?.text) steps.push(item.text);
+    });
+    if (!steps.length && raw.text) steps.push(raw.text);
+    return pdf || video || steps.length ? { pdf, video, steps } : null;
+}
+
+export default function ProductDetail() {
+    const { slug } = useParams();
+    const categories = useCategories();
+    const [product, setProduct] = useState(null);
+    const [status, setStatus] = useState("loading");
+    const [images, setImages] = useState([]);
+    const [imageIndex, setImageIndex] = useState(0);
+    const [specs, setSpecs] = useState([]);
+    const [related, setRelated] = useState([]);
+    const [descOpen, setDescOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+        if (!slug) return undefined;
+        let active = true;
+        setStatus("loading");
+        setDescOpen(false);
+        axios.get(`${process.env.REACT_APP_API_URL}/products/slug/${slug}`).then(({ data }) => {
+            if (!active) return;
+            const prod = data?.data ?? data;
+            if (!prod?.productId) throw new Error("not found");
+            const prodImages = (Array.isArray(prod.images) ? prod.images : [])
+                .slice().sort((a, b) => (b.isPrimary - a.isPrimary) || ((a.sortOrder ?? 0) - (b.sortOrder ?? 0)))
+                .map((i) => (typeof i === "string" ? i : i?.imageUrl)).filter(Boolean);
+            const all = [...new Set([...prodImages, ...(prod.variants ?? []).flatMap(variantImages)])];
+            setProduct(prod);
+            setImages(all.length ? all : [PLACEHOLDER]);
+            setImageIndex(0);
+            setSpecs(prod.variants?.[0]?.specs ?? []);
+            setStatus("ready");
+            saveViewedProduct(normalizeProduct(prod));
+        }).catch(() => {
+            if (!active) return;
+            setProduct(null);
+            setStatus("error");
+        });
+        return () => { active = false; };
+    }, [slug]);
+
+    useEffect(() => {
+        if (!product?.categoryId) return undefined;
+        let active = true;
+        axios.get(`${process.env.REACT_APP_API_URL}/products`, { params: { category_id: product.categoryId, limit: 12, status: 4 } })
+            .then(({ data }) => {
+                const list = data?.data ?? data ?? [];
+                if (active) setRelated(Array.isArray(list) ? list.filter((p) => p.productId !== product.productId) : []);
+            })
+            .catch(() => active && setRelated([]));
+        return () => { active = false; };
+    }, [product?.categoryId, product?.productId]);
+
+    useEffect(() => {
+        document.title = product?.productName ? `${product.productName} | KIDO EDU` : "Chi tiết sản phẩm | KIDO EDU";
+    }, [product]);
+
+    const manual = useMemo(() => parseManual(product?.userManual), [product]);
+    const notes = product?.cautionNotes;
+    const hasNotes = Array.isArray(notes) ? notes.length > 0 : !!notes;
+
+    const onVariantChange = (v) => {
+        setSpecs(v?.specs ?? []);
+        const img = variantImages(v)[0];
+        const idx = img ? images.indexOf(img) : -1;
+        if (idx >= 0) setImageIndex(idx);
+    };
+
+    const copyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch { }
+    };
+
+    if (status === "error") {
+        return (
+            <main className="ks-page"><div className="ks-container">
+                <div className="ks-box ks-empty">
+                    <p>Không tìm thấy sản phẩm hoặc sản phẩm đã ngừng kinh doanh.</p>
+                    <Link to="/store" className="ks-btn ks-btn-outline">Về cửa hàng</Link>
+                </div>
+            </div></main>
+        );
+    }
+
+    const cat = categories.find(product?.categoryId) ?? (product?.category && { id: product.category.categoryId, name: product.category.categoryName });
+    const parentCat = cat?.parent != null ? categories.find(cat.parent) : null;
+
+    return (
+        <main className="ks-page ks-detail">
+            <div className="ks-container">
+                <nav aria-label="breadcrumb" className="ks-breadcrumb">
+                    <ol>
+                        <li><Link to="/">Trang chủ</Link></li>
+                        {parentCat && <li><Link to={`/store?cat=${parentCat.id}`}>{parentCat.name}</Link></li>}
+                        {cat && <li><Link to={`/store?cat=${cat.id}`}>{cat.name}</Link></li>}
+                        <li><span aria-current="page">{product?.productName ?? "Đang tải…"}</span></li>
+                    </ol>
+                </nav>
+
+                <div className="ks-detail-title">
+                    {product ? <h1>{product.productName}</h1> : <div className="ks-sk ks-sk-title" />}
+                    {product && (
+                        <div className="ks-detail-meta">
+                            <span>Mã SP: {product.variants?.[0]?.sku || product.productId}</span>
+                            {product.origin && <span>Xuất xứ: {product.origin}</span>}
+                            <button type="button" onClick={copyLink}><Link2 size={14} aria-hidden="true" /> {copied ? "Đã sao chép" : "Chia sẻ"}</button>
+                        </div>
+                    )}
+                </div>
+
+                <div className="ks-detail-grid">
+                    <div className="ks-detail-left">
+                        <div className="ks-box ks-box-tight">
+                            {product ? <Gallery images={images} index={imageIndex} setIndex={setImageIndex} name={product.productName} />
+                                : <div className="ks-sk ks-sk-gallery" />}
+                        </div>
+
+                        {product?.shortDescription && (
+                            <section className="ks-box" aria-labelledby="pd-highlights">
+                                <h2 id="pd-highlights" className="ks-box-title"><Sparkles size={18} aria-hidden="true" /> Thông tin nổi bật</h2>
+                                <div className="ks-highlights" dangerouslySetInnerHTML={{ __html: product.shortDescription }} />
+                            </section>
+                        )}
+
+                        <section className="ks-box ks-policy" aria-labelledby="pd-policy">
+                            <h2 id="pd-policy" className="ks-box-title"><ShieldCheck size={18} aria-hidden="true" /> KIDO EDU cam kết</h2>
+                            <ul>
+                                <li><Link to="/warrantypolicy">Bảo hành chính hãng theo nhà sản xuất</Link></li>
+                                <li><Link to="/ReturnPolicyPage">Đổi trả theo chính sách của KIDO EDU</Link></li>
+                                <li><Link to="/ShippingPolicyPage">Giao hàng toàn quốc</Link></li>
+                                <li><Link to="/PaymentPolicyPage">Nhiều hình thức thanh toán</Link></li>
+                            </ul>
+                        </section>
+                    </div>
+
+                    <aside className="ks-detail-right" aria-label="Mua sản phẩm">
+                        {product ? <BuyBox product={product} onVariantChange={onVariantChange} /> : <div className="ks-sk ks-sk-buy" />}
+                    </aside>
+                </div>
+
+                {product && (
+                    <div className="ks-detail-info">
+                        <div className="ks-detail-info-main">
+                            {product.longDescription && (
+                                <section className="ks-box" aria-labelledby="pd-desc">
+                                    <h2 id="pd-desc" className="ks-box-title">Đặc điểm nổi bật</h2>
+                                    <div className={`ks-article${descOpen ? " is-open" : ""}`}
+                                        dangerouslySetInnerHTML={{ __html: product.longDescription }} />
+                                    <div className="ks-center">
+                                        <button type="button" className="ks-btn ks-btn-outline" onClick={() => setDescOpen((v) => !v)} aria-expanded={descOpen}>
+                                            {descOpen ? "Thu gọn" : "Xem thêm"} <ChevronDown size={16} className={descOpen ? "ks-rotate" : undefined} aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </section>
+                            )}
+                            {hasNotes && (
+                                <section className="ks-box"><CautionNotes notes={notes} /></section>
+                            )}
+                            {manual && (
+                                <section className="ks-box" aria-labelledby="pd-manual">
+                                    <h2 id="pd-manual" className="ks-box-title">Hướng dẫn sử dụng</h2>
+                                    <div className="ks-manual-links">
+                                        {manual.pdf && <a href={manual.pdf} target="_blank" rel="noreferrer" className="ks-btn ks-btn-outline"><FileText size={16} /> Xem PDF</a>}
+                                        {manual.video && <a href={manual.video} target="_blank" rel="noreferrer" className="ks-btn ks-btn-outline"><PlayCircle size={16} /> Xem video</a>}
+                                    </div>
+                                    {manual.steps.length > 0 && <ol className="ks-manual-steps">{manual.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+                                </section>
+                            )}
+                            <section className="ks-box"><ProductReviewSummary average={4.9} total={69} distribution={{ 5: 62, 4: 5, 3: 2, 2: 0, 1: 0 }} /></section>
+                        </div>
+                        <aside className="ks-detail-info-side">
+                            <section className="ks-box ks-specs" aria-labelledby="pd-specs">
+                                <h2 id="pd-specs" className="ks-box-title">Thông số kỹ thuật</h2>
+                                {specs.length ? <ProductSpecs specs={specs} /> : <p className="ks-muted">Đang cập nhật thông số.</p>}
+                            </section>
+                        </aside>
+                    </div>
+                )}
+
+                {related.length > 0 && (
+                    <section className="ks-box" aria-labelledby="pd-related">
+                        <div className="ks-section-head"><h2 id="pd-related">Sản phẩm cùng danh mục</h2>
+                            {cat && <Link to={`/store?cat=${cat.id}`} className="ks-more">Xem tất cả <ChevronRight size={16} /></Link>}</div>
+                        <ProductRail products={related} label="Sản phẩm cùng danh mục" />
+                    </section>
+                )}
+            </div>
+        </main>
     );
 }

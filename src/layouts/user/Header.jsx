@@ -1,101 +1,150 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import logo from "../../assets/user/Logo.png";
-import '../../assets/user/header.css';
-import Menu from '../../components/user/Menu';
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import Cookies from 'js-cookie';
+import {
+    ChevronRight, FileText, LayoutGrid, Menu as MenuIcon, Phone, Search, ShoppingCart, UserRound, X,
+} from 'lucide-react';
+import logo from "../../assets/user/Logo.png";
 import { CartContext } from '../../hooks/CartContext';
-import '../../components/user/css/Header.css'
-import MenuCompact from '../../components/user/MenuCompact';
-import { Menu as MenuIcon, Phone, Search, ShoppingCart, UserRound } from 'lucide-react';
+import { useCategories } from '../../hooks/useCategories';
+import { categoryIcon, HOTLINE, HOTLINE_TEL, imgUrl } from '../../components/user/shop/shopUtils';
 
-function HomeHeader({ cartCount, isLoggedIn, logout }) {
+const pageLinks = [
+    { to: "/store", label: "Cửa hàng" },
+    { to: "/newproduct", label: "Sản phẩm mới" },
+    { to: "/featuredproducts", label: "Nổi bật" },
+    { to: "/quotation", label: "Báo giá" },
+    { to: "/about", label: "Giới thiệu" },
+];
+
+const catHref = (id) => `/store?cat=${encodeURIComponent(id)}`;
+
+/** Menu danh mục xổ xuống: cột trái là danh mục gốc, bên phải là danh mục con. */
+function MegaMenu({ roots, onClose }) {
+    const [activeId, setActiveId] = useState(null);
+    const active = roots.find((c) => c.id === activeId) ?? roots[0];
+
+    return (
+        <div className="ks-mega" role="menu">
+            <ul className="ks-mega-roots">
+                {roots.map((c) => {
+                    const Icon = categoryIcon(c.name);
+                    return (
+                        <li key={c.id}>
+                            <Link to={catHref(c.id)} onClick={onClose} role="menuitem"
+                                className={active?.id === c.id ? "is-active" : undefined}
+                                onMouseEnter={() => setActiveId(c.id)} onFocus={() => setActiveId(c.id)}>
+                                <Icon size={18} aria-hidden="true" />
+                                <span>{c.name}</span>
+                                {c.children.length > 0 && <ChevronRight size={15} aria-hidden="true" />}
+                            </Link>
+                        </li>
+                    );
+                })}
+                {!roots.length && <li className="ks-mega-empty">Đang tải danh mục…</li>}
+            </ul>
+            {active && (
+                <div className="ks-mega-panel">
+                    <Link to={catHref(active.id)} onClick={onClose} className="ks-mega-title">
+                        {active.name} <ChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                    {active.children.length ? (
+                        <ul className="ks-mega-children">
+                            {active.children.map((child) => (
+                                <li key={child.id}><Link to={catHref(child.id)} onClick={onClose}>{child.name}</Link></li>
+                            ))}
+                        </ul>
+                    ) : <p className="ks-mega-empty">Xem tất cả sản phẩm {active.name.toLowerCase()}.</p>}
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Dải banner khuyến mãi trên cùng (banner id 1), nằm trên cả header và cuộn đi theo trang. */
+function TopPromo() {
+    const [banner, setBanner] = useState(null);
+    useEffect(() => {
+        let active = true;
+        axios.get(`${process.env.REACT_APP_API_URL}/banners/1`)
+            .then(({ data }) => active && data?.imageUrl && setBanner(data))
+            .catch(() => { });
+        return () => { active = false; };
+    }, []);
+    if (!banner) return null;
+    const img = <img src={imgUrl(banner.imageUrl)} alt={banner.content || "Chương trình khuyến mãi KIDO EDU"} />;
+    return (
+        <div className="ks-top-promo">
+            {banner.linkUrl
+                ? <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer">{img}</a>
+                : img}
+        </div>
+    );
+}
+
+export default function Header() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { roots } = useCategories();
+    const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('Authorization'));
+    const [megaOpen, setMegaOpen] = useState(false);
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const megaRef = useRef(null);
+    const { CartCT, addToCartContext, cartCount, setCartCount } = useContext(CartContext);
+    const count = cartCount || CartCT.length;
+    const currentQuery = new URLSearchParams(location.search).get("q") ?? "";
+    const currentCat = new URLSearchParams(location.search).get("cat");
+
+    useEffect(() => {
+        const fetchCountCart = async () => {
+            try {
+                const token = localStorage.getItem("Authorization");
+                if (!token?.trim()) {
+                    const guestCart = JSON.parse(Cookies.get('guest_cart') || '[]');
+                    guestCart.forEach(item => addToCartContext(item));
+                    return;
+                }
+                const decoded = jwtDecode(token);
+                const { data } = await axios.get(`${process.env.REACT_APP_API_URL}/cart/${decoded.sub}`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                setCartCount(data.items.length || 0);
+            } catch (err) {
+                console.error("Lỗi khi lấy giỏ hàng:", err);
+            }
+        };
+        fetchCountCart();
+
+        const handleStorage = (e) => {
+            if (!e || e.key === 'Authorization') setIsLoggedIn(!!localStorage.getItem('Authorization'));
+        };
+        window.addEventListener("storage", handleStorage);
+        return () => window.removeEventListener("storage", handleStorage);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Đóng menu khi chuyển trang
+    useEffect(() => { setMegaOpen(false); setDrawerOpen(false); }, [location.pathname, location.search]);
+
+    useEffect(() => {
+        if (!megaOpen && !drawerOpen) return;
+        const onKey = (e) => { if (e.key === "Escape") { setMegaOpen(false); setDrawerOpen(false); } };
+        const onDown = (e) => { if (megaOpen && !megaRef.current?.contains(e.target)) setMegaOpen(false); };
+        document.addEventListener("keydown", onKey);
+        document.addEventListener("mousedown", onDown);
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.removeEventListener("mousedown", onDown);
+        };
+    }, [megaOpen, drawerOpen]);
 
     function search(event) {
         event.preventDefault();
         const query = new FormData(event.currentTarget).get('q').trim();
         if (query) navigate(`/search?${new URLSearchParams({ q: query })}`);
     }
-
-    return (
-        <header className="kido-home-header">
-            <div className="kido-home-utility">
-                <div className="kido-home-container">
-                    <span>Thiết bị & giải pháp giáo dục</span>
-                    <a href="tel:+84789636979"><Phone size={13} /> 0789 636 979</a>
-                </div>
-            </div>
-            <div className="kido-home-header-main kido-home-container">
-                <Link to="/" className="kido-home-brand">
-                    <img src={logo} alt="" width="58" height="58" />
-                    <span>KIDO EDU</span>
-                </Link>
-                <form className="kido-home-search" role="search" onSubmit={search}>
-                    <input type="search" name="q" aria-label="Từ khóa tìm kiếm" placeholder="Tìm robot, bộ STEM, thiết bị dạy học…" required />
-                    <button type="submit" aria-label="Tìm"><Search size={19} /></button>
-                </form>
-                <div className="kido-home-header-actions">
-                    <Link to="/cart" className="kido-home-icon-button" aria-label={`Giỏ hàng (${cartCount})`}>
-                        <ShoppingCart size={19} />
-                        <span className="kido-home-action-label">Giỏ hàng</span>
-                        {cartCount > 0 && <span className="kido-home-cart-count">{cartCount}</span>}
-                    </Link>
-                    {isLoggedIn ? (
-                        <details className="kido-home-header-details">
-                            <summary className="kido-home-icon-button" aria-label="Tài khoản"><UserRound size={19} /></summary>
-                            <div className="kido-home-header-popup">
-                                <Link to="/order">Đơn hàng</Link>
-                                <button type="button" onClick={logout}>Đăng xuất</button>
-                            </div>
-                        </details>
-                    ) : (
-                        <Link to="/login" className="kido-home-icon-button" aria-label="Đăng nhập"><UserRound size={19} /><span className="kido-home-action-label">Đăng nhập</span></Link>
-                    )}
-                    <details className="kido-home-header-details kido-home-mobile-nav">
-                        <summary className="kido-home-icon-button" aria-label="Mở menu"><MenuIcon size={19} /></summary>
-                        <nav className="kido-home-header-popup" aria-label="Điều hướng chính"><Menu home /></nav>
-                    </details>
-                </div>
-            </div>
-            <nav className="kido-home-desktop-nav kido-home-container" aria-label="Điều hướng chính"><Menu home /></nav>
-        </header>
-    );
-}
-
-export default function Header({ home = false }) {
-    const navigate = useNavigate();
-    const [scrolled, setScrolled] = useState(false);
-    const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('Authorization'));
-    const { CartCT, addToCartContext, cartCount, setCartCount } = useContext(CartContext);
-
-    const fetchCountCart = async () => {
-        try {
-            const token = localStorage.getItem("Authorization");
-            if (!token || typeof token !== "string" || token.trim() === "") {
-                const guestCart = JSON.parse(Cookies.get('guest_cart') || '[]');
-                guestCart.forEach(item => addToCartContext(item));
-                return;
-            }
-            let decoded;
-            try {
-                decoded = jwtDecode(token);
-            } catch (err) {
-                console.error("Token không hợp lệ:", err);
-                return;
-            }
-
-            const resCart = await axios.get(`${process.env.REACT_APP_API_URL}/cart/${decoded.sub}`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            const cart = resCart.data;
-            setCartCount(cart.items.length || 0);
-        } catch (err) {
-            console.error("Lỗi khi lấy giỏ hàng:", err);
-        }
-    };
 
     const logout = () => {
         setCartCount(CartCT.length);
@@ -105,213 +154,126 @@ export default function Header({ home = false }) {
         navigate("/login");
     };
 
-    useEffect(() => {
-        fetchCountCart();
-
-        const handleScroll = () => setScrolled(window.scrollY > 80);
-        window.addEventListener("scroll", handleScroll);
-
-        // Theo dõi thay đổi token (đúng key)
-        const handleStorage = (e) => {
-            if (!e || e.key === 'Authorization') {
-                setIsLoggedIn(!!localStorage.getItem('Authorization'));
-            }
-        };
-        window.addEventListener("storage", handleStorage);
-
-        return () => {
-            window.removeEventListener("scroll", handleScroll);
-            window.removeEventListener("storage", handleStorage);
-        };
-    }, []);
-
-
-    const [banners, setBanners] = useState([]);
-    // Stable axios instance
-    useEffect(() => {
-        if (home) return;
-        let active = true;
-        axios.get(`${process.env.REACT_APP_API_URL}/banners/1`).then(({ data }) => {
-            if (active) setBanners(data);
-        }).catch(() => {});
-        return () => { active = false; };
-    }, [home]);
-
-    if (home) {
-        return <HomeHeader cartCount={cartCount || CartCT.length} isLoggedIn={isLoggedIn} logout={logout} />;
-    }
-
-    const BannerBox = ({ label, className }) => {
-
-
-        return (
-            <div className={className}>
-                {banners?.imageUrl ? (
-                    <img
-                        src={`${process.env.REACT_APP_API_URL}${banners.imageUrl}`}   // Rất quan trọng
-                        alt={label}
-                        className='banner-img'
-                    />
-                ) : (
-                    <span>{label}</span>
-                )}
-            </div>
-        );
-    };
     return (
         <>
-            <div className='d-flex w-100 justify-content-center' >
-                <BannerBox label="B — Main Slider" className="top-promo" />
+        <TopPromo />
+        <header className="ks-header">
+            <div className="ks-topbar">
+                <div className="ks-container">
+                    <span>Thiết bị &amp; giải pháp giáo dục chính hãng</span>
+                    <nav aria-label="Liên kết nhanh">
+                        <Link to="/overview">Chính sách</Link>
+                        <Link to="/ContactFeedbackPage">Góp ý</Link>
+                        <a href={HOTLINE_TEL}><Phone size={12} aria-hidden="true" /> {HOTLINE}</a>
+                    </nav>
+                </div>
             </div>
-            <div className={`sticky-lg-top ${scrolled ? 'bg-menu2 shadow-sm pt-2' : 'bg-menu1'}`}>
 
-                <header className="container d-flex justify-content-between align-items-center py-0 gap-3  mb-2">
-                    {/* Left: Logo + Menu */}
-                    <div className="navbar-nav d-flex flex-row gap-3 justify-content-between align-items-center w-100 w-lg-auto">
-                        <div className="logo-wrap">
-                            <div className="white-motion"></div>
-                            <Link to="/" className="d-inline-block">
-                                <img
-                                    src={logo}
-                                    alt="Logo công ty Gentech"
-                                    className="img-fluid logo-img"
-                                    style={{ width: 'clamp(72px, 10vw, 90px)', height: 'auto' }}
-                                />
-                            </Link>
-                        </div>
+            <div className="ks-mainbar">
+                <div className="ks-container ks-mainbar-inner">
+                    <button type="button" className="ks-hbtn ks-only-mobile" onClick={() => setDrawerOpen(true)} aria-label="Mở menu">
+                        <MenuIcon size={22} />
+                    </button>
+                    <Link to="/" className="ks-brand" aria-label="KIDO EDU - Trang chủ">
+                        <img src={logo} alt="" width="44" height="44" />
+                        <span>KIDO EDU</span>
+                    </Link>
 
-                        {/* Nav (giữ nguyên cấu trúc) */}
-                        <nav
-/*                             className={`navbar navbar-expand-lg sticky-lg-top ${scrolled ? 'bg-menu2' : ''} flex-grow-1`}
- */                            aria-label="Eleventh navbar example"
-                        >
-
-                            <div className="container-fluid px-0 d-flex justify-content-center">
-
-                                {/* Mobile / Tablet: chỉ hiện icon dropdown */}
-                                <div className="d-lg-none">
-                                    <MenuCompact />
-                                </div>
-
-                                {/* Desktop: menu bình thường */}
-                                <div className="collapse navbar-collapse show d-none d-lg-block" id="navbarsExample09">
-                                    <ul className="navbar-nav me-auto mb-lg-0 p-2 header-menu-scroll">
-                                        <Menu />
-                                    </ul>
-                                </div>
-                            </div>
-                        </nav>
-
+                    <div className="ks-mega-wrap ks-only-desktop" ref={megaRef}
+                        onMouseLeave={() => setMegaOpen(false)}>
+                        <button type="button" className="ks-catbtn" aria-expanded={megaOpen}
+                            onClick={() => setMegaOpen((v) => !v)} onMouseEnter={() => setMegaOpen(true)}>
+                            <LayoutGrid size={18} aria-hidden="true" /> Danh mục
+                        </button>
+                        {megaOpen && <MegaMenu roots={roots} onClose={() => setMegaOpen(false)} />}
                     </div>
 
-                    {/* Right: Icons */}
-                    <div className="navbar-nav d-flex flex-row gap-3 ms-lg-3">
-                        <NavLink to="/cart" className="d-inline-block position-relative" aria-label="Giỏ hàng">
-                            <i className="bi bi-cart3"
-                                style={{
-                                    fontSize: 'clamp(1.4rem, 3.2vw, 1.75rem)',
-                                    color: '#ffffff'
-                                }}
-                            />
+                    <form className="ks-search" role="search" onSubmit={search} key={currentQuery}>
+                        <Search size={18} aria-hidden="true" className="ks-search-icon" />
+                        <input type="search" name="q" defaultValue={currentQuery} aria-label="Từ khóa tìm kiếm"
+                            placeholder="Bạn tìm gì hôm nay? Robot, bộ STEM, laptop…" required />
+                        <button type="submit">Tìm</button>
+                    </form>
 
-                            <span
-                                className="position-absolute top-0 start-100 translate-middle badge rounded-circle text-danger border d-flex align-items-center justify-content-center bg-white"
-                                style={{
-                                    width: 'clamp(16px, 3.2vw, 20px)',
-                                    height: 'clamp(16px, 3.2vw, 20px)',
-                                    fontSize: 'clamp(10px, 2.2vw, 12px)',
-                                }}
-                            >
-                                {cartCount || CartCT.length}
-                            </span>
-                        </NavLink>
-
+                    <div className="ks-actions">
                         {isLoggedIn ? (
-                            <a href="#" className="link-success p-0" aria-label="Đơn hàng">
-                                <div className="position-relative d-inline-block">
-                                    <i className="bi bi-receipt link-warning"
-                                        style={{ fontSize: 'clamp(1.4rem, 3.2vw, 1.75rem)' }} />
-                                    <span
-                                        className="position-absolute top-0 start-100 translate-middle badge rounded-circle text-danger border d-flex align-items-center justify-content-center bg-white"
-                                        style={{
-                                            width: 'clamp(16px, 3.2vw, 20px)',
-                                            height: 'clamp(16px, 3.2vw, 20px)',
-                                            fontSize: 'clamp(10px, 2.2vw, 12px)',
-                                        }}
-                                    >
-                                        0
-                                    </span>
+                            <details className="ks-account">
+                                <summary className="ks-hbtn" aria-label="Tài khoản">
+                                    <UserRound size={20} /><span className="ks-hbtn-label">Tài khoản</span>
+                                </summary>
+                                <div className="ks-popup">
+                                    <Link to="/order">Đơn hàng của tôi</Link>
+                                    <button type="button" onClick={logout}>Đăng xuất</button>
                                 </div>
-                            </a>
-                        ) : null}
-
-                        {isLoggedIn ? (
-                            <a href="#" className="link-success p-0" aria-label="Thông báo">
-                                <div className="position-relative d-inline-block">
-                                    <i className="bi bi-bell-fill link-info"
-                                        style={{ fontSize: 'clamp(1.4rem, 3.2vw, 1.75rem)' }} />
-                                    <span
-                                        className="position-absolute top-0 start-100 translate-middle badge rounded-circle text-danger border d-flex align-items-center justify-content-center bg-white"
-                                        style={{
-                                            width: 'clamp(16px, 3.2vw, 20px)',
-                                            height: 'clamp(16px, 3.2vw, 20px)',
-                                            fontSize: 'clamp(10px, 2.2vw, 12px)',
-                                        }}
-                                    >
-                                        0
-                                    </span>
-                                </div>
-                            </a>
-                        ) : null}
-
-                        {isLoggedIn ? (
-                            <div className="navbar-nav d-flex flex-row">
-                                <div className="btn-group">
-                                    <a
-                                        href="#"
-                                        className="link-success dropdown-toggle p-0"
-                                        data-bs-toggle="dropdown"
-                                        role="button"
-                                        aria-expanded="false"
-                                        aria-label="Tài khoản"
-                                    >
-                                        <i className="bi bi-person-circle"
-                                            style={{ fontSize: 'clamp(1.4rem, 3.2vw, 1.75rem)' }} />
-                                    </a>
-
-                                    <ul className="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                                        <li className="d-flex justify-content-center p-2" style={{ width: 300, height: 200 }}>
-                                            <img src={logo} className="rounded-circle shadow" width={200} alt="User" />
-                                        </li>
-                                        <li className="user-header text-bg-primary p-2">
-                                            <p>Admin <small> Member since Nov. 2023</small></p>
-                                        </li>
-
-                                        <li className="user-footer">
-                                            <div className="d-flex justify-content-between">
-                                                <a href="#" className="btn btn-default btn-flat">Profile</a>
-                                                <NavLink
-                                                    className="btn btn-default btn-flat"
-                                                    to="/login"
-                                                    type="button"
-                                                    onClick={logout}
-                                                >
-                                                    Đăng xuất
-                                                </NavLink>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
+                            </details>
                         ) : (
-                            <NavLink to="/login" type="button" aria-label="Đăng nhập">
-                                <i className="bi bi-person-circle link-warning"
-                                    style={{ fontSize: 'clamp(1.4rem, 3.2vw, 1.75rem)' }} />
-                            </NavLink>
+                            <Link to="/login" className="ks-hbtn" aria-label="Đăng nhập">
+                                <UserRound size={20} /><span className="ks-hbtn-label">Đăng nhập</span>
+                            </Link>
                         )}
+                        <Link to="/cart" className="ks-hbtn ks-cartbtn" aria-label={`Giỏ hàng (${count} sản phẩm)`}>
+                            <span className="ks-cart-icon">
+                                <ShoppingCart size={20} />
+                                {count > 0 && <span className="ks-cart-count">{count}</span>}
+                            </span>
+                            <span className="ks-hbtn-label">Giỏ hàng</span>
+                        </Link>
+                        <a href={HOTLINE_TEL} className="ks-hotline ks-only-desktop">
+                            <Phone size={16} aria-hidden="true" />
+                            <span><small>Tư vấn mua hàng</small>{HOTLINE}</span>
+                        </a>
                     </div>
-                </header>
+                </div>
             </div>
+
+            <nav className="ks-catnav" aria-label="Danh mục sản phẩm">
+                <ul className="ks-container">
+                    {roots.map((c) => {
+                        const Icon = categoryIcon(c.name);
+                        const active = currentCat && (String(c.id) === currentCat || c.children.some((x) => String(x.id) === currentCat));
+                        return (
+                            <li key={c.id}>
+                                <Link to={catHref(c.id)} aria-current={active ? "page" : undefined}>
+                                    <Icon size={17} aria-hidden="true" />{c.name}
+                                </Link>
+                            </li>
+                        );
+                    })}
+                    <li className="ks-catnav-sep" aria-hidden="true" />
+                    <li><NavLink to="/quotation"><FileText size={17} aria-hidden="true" />Báo giá</NavLink></li>
+                </ul>
+            </nav>
+
+            {drawerOpen && (
+                <div className="ks-drawer-backdrop" onClick={() => setDrawerOpen(false)}>
+                    <aside className="ks-drawer" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
+                        <div className="ks-drawer-head">
+                            <strong>Menu</strong>
+                            <button type="button" className="ks-hbtn" onClick={() => setDrawerOpen(false)} aria-label="Đóng menu"><X size={22} /></button>
+                        </div>
+                        <ul className="ks-drawer-links">
+                            <li><NavLink to="/" end>Trang chủ</NavLink></li>
+                            {pageLinks.map((l) => <li key={l.to}><NavLink to={l.to}>{l.label}</NavLink></li>)}
+                        </ul>
+                        <p className="ks-drawer-heading">Danh mục</p>
+                        <ul className="ks-drawer-cats">
+                            {roots.map((c) => {
+                                const Icon = categoryIcon(c.name);
+                                return (
+                                    <li key={c.id}>
+                                        <Link to={catHref(c.id)}><Icon size={18} aria-hidden="true" />{c.name}</Link>
+                                        {c.children.length > 0 && (
+                                            <ul>{c.children.map((x) => <li key={x.id}><Link to={catHref(x.id)}>{x.name}</Link></li>)}</ul>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <a className="ks-drawer-hotline" href={HOTLINE_TEL}><Phone size={16} /> Gọi tư vấn {HOTLINE}</a>
+                    </aside>
+                </div>
+            )}
+        </header>
         </>
     );
 }
