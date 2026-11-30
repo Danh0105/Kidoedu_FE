@@ -64,13 +64,25 @@ export default function AppRoutes() {
             <Route path="/settings" element={<AdminLayout title="Cài đặt" />}>
                 <Route index element={<SystemSettings />} />
             </Route>
-            <Route path="/ware-house" element={<AdminLayout title="Kho hàng" />}>
+            <Route path="/ware-house" element={
+                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']} requiredPermissions={["inventory.read"]}>
+                    <AdminLayout title="Kho hàng" />
+                </PrivateRoute>
+            }>
                 <Route index element={<WareHouse />} />
             </Route>
-            <Route path="/inventory" element={<AdminLayout title="Tồn kho" />}>
+            <Route path="/inventory" element={
+                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']} requiredPermissions={["inventory.read"]}>
+                    <AdminLayout title="Tồn kho" />
+                </PrivateRoute>
+            }>
                 <Route index element={<InventoryManager />} />
             </Route>
-            <Route path="/inventory-receipts" element={<AdminLayout title="Phiếu nhập xuất kho" />}>
+            <Route path="/inventory-receipts" element={
+                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']} requiredPermissions={["inventory.read"]}>
+                    <AdminLayout title="Phiếu nhập xuất kho" />
+                </PrivateRoute>
+            }>
                 <Route index element={<InventoryReceipts />} />
             </Route>
             <Route path="/banners" element={<AdminLayout title="Banner" />}>

@@ -2,15 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import AsyncSelect from 'react-select/async';
 import SupplierCreateModal from './SupplierCreateModal';
 import { getInventoryStock, inventoryApi } from '../../../services/inventory';
+import { createIdempotencyKey, parseInventoryError } from '../../../utils/inventoryHelpers';
 
 const newRow = () => ({ product: null, variantId: '', quantity: '1', unitCost: '' });
-const messageFor = (error, fallback) => {
-    const message = error.response?.data?.message;
-    return Array.isArray(message) ? message.join('. ') : message || fallback;
-};
-
 export default function InventoryModal({ warehouseId: initialWarehouse, kind, warehouses, onClose, onSaved }) {
     const titleId = useId();
+    const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
     const [warehouseId, setWarehouseId] = useState(initialWarehouse || '');
     const [supplierId, setSupplierId] = useState('');
     const [suppliers, setSuppliers] = useState([]);
@@ -74,10 +71,14 @@ export default function InventoryModal({ warehouseId: initialWarehouse, kind, wa
                     variantId: Number(line.variantId), quantity: Number(line.quantity),
                     ...(!issue ? { unitCost: Number(line.unitCost) } : {}),
                 })),
-            });
+            }, idempotencyKey);
+            setIdempotencyKey(createIdempotencyKey());
             onSaved();
         } catch (requestError) {
-            setError(messageFor(requestError, 'Không thể lưu phiếu. Vui lòng thử lại.'));
+            setError(parseInventoryError(requestError, lines.map((line) => ({
+                variantId: line.variantId,
+                variantName: line.product?.variants.find((variant) => Number(variant.variantId) === Number(line.variantId))?.variantName,
+            })), 'Không thể lưu phiếu. Vui lòng thử lại.'));
         } finally {
             saving.current = false;
             setPending(false);
@@ -166,7 +167,7 @@ export default function InventoryModal({ warehouseId: initialWarehouse, kind, wa
                                     setLines((current) => [...current, { ...newRow(), id }]);
                                 }}>Thêm dòng</button>
                             </fieldset>
-                            {error && <p className="alert alert-danger mt-3 mb-0" role="alert">{error}</p>}
+                            {error && <p className="alert alert-danger mt-3 mb-0" role="alert" style={{ whiteSpace: 'pre-line' }}>{error}</p>}
                             {!issue && <p className="text-end fw-bold mt-3 mb-0">Tổng tiền: {total.toLocaleString('vi-VN')} ₫</p>}
                         </div>
                         <div className="modal-footer">

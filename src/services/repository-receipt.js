@@ -1,11 +1,5 @@
-import axios from "axios";
-
-const API_BASE = process.env.REACT_APP_API_URL;
-
-// tạo instance axios
-const api = axios.create({
-    baseURL: API_BASE,
-});
+import api from "../utils/axiosClient";
+import { idempotencyHeaders } from "../utils/inventoryHelpers";
 
 // =======================
 // INVENTORY RECEIPT SERVICE
@@ -26,8 +20,8 @@ export const getReceiptById = async (id) => {
 };
 
 // CREATE
-export const createReceipt = async (data) => {
-    const res = await api.post("/inventory-receipts", data);
+export const createReceipt = async (data, key) => {
+    const res = await api.post("/inventory-receipts", data, { headers: idempotencyHeaders(key) });
     return res.data;
 };
 

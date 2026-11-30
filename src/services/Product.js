@@ -1,4 +1,5 @@
 import axios from "axios";
+import adminApi from "../utils/axiosClient";
 
 const apiBase = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 export const api = axios.create({
@@ -37,7 +38,7 @@ export async function fetchAllProductsApi(params = {}, signal) {
     return res.data;
 }
 export async function fetchAllProductsApiForAdmin(params = {}, signal) {
-    const res = await api.get("/products/admin", {
+    const res = await adminApi.get("/products/admin", {
         params,
         signal,
     });
@@ -45,7 +46,7 @@ export async function fetchAllProductsApiForAdmin(params = {}, signal) {
     return res.data;
 }
 export async function fetchAllProductsApiForAdminInventerProduct(params = {}, signal) {
-    const res = await api.get("/products/admin-inventory-products", {
+    const res = await adminApi.get("/products/admin-inventory-products", {
         params,
         signal,
     });
