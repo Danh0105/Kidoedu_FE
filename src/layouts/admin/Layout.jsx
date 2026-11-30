@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Snackbar from '@mui/material/Snackbar';
 import { Outlet, useLocation } from 'react-router-dom';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import Header from './Header';
@@ -7,6 +8,13 @@ import './AdminLayout.css';
 
 export default function Layout({ title }) {
     const mobileNav = useRef(null);
+    const [forbidden, setForbidden] = useState(false);
+
+    useEffect(() => {
+        const notifyForbidden = () => setForbidden(true);
+        window.addEventListener('admin-api-forbidden', notifyForbidden);
+        return () => window.removeEventListener('admin-api-forbidden', notifyForbidden);
+    }, []);
     const { pathname } = useLocation();
 
     useEffect(() => {
@@ -24,6 +32,8 @@ export default function Layout({ title }) {
 
     return (
         <div className="kido-admin">
+            <Snackbar open={forbidden} autoHideDuration={4000} onClose={() => setForbidden(false)}
+                message="Không có quyền" anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
             <a className="kido-skip" href="#admin-content">Đến nội dung chính</a>
             <div className="kido-desktop-nav"><Sidebar /></div>
             <dialog

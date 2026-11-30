@@ -1,11 +1,4 @@
-import axios from "axios";
-
-const API_BASE = process.env.REACT_APP_API_URL;
-
-// tạo instance axios (nếu sau này cần gắn token)
-const api = axios.create({
-    baseURL: API_BASE,
-});
+import api from "../utils/axiosClient";
 
 // =======================
 // WAREHOUSE SERVICE

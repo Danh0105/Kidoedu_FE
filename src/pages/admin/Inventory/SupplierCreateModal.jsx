@@ -1,7 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
-
-const API_BASE = process.env.REACT_APP_API_URL;
+import api from "../../../utils/axiosClient";
 
 export default function SupplierCreateModal({ show, onClose, onSaved }) {
     const [saving, setSaving] = useState(false);
@@ -29,7 +27,7 @@ export default function SupplierCreateModal({ show, onClose, onSaved }) {
         try {
             const payload = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])
                 .filter(([, value]) => value !== ""));
-            const { data } = await axios.post(`${API_BASE}/suppliers`, payload);
+            const { data } = await api.post("/suppliers", payload);
             onSaved?.(data);
             setForm({ supplierName: "", phone: "", email: "", address: "", note: "" });
             onClose();

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import apiClient from "../../../utils/axiosClient";
+import { createIdempotencyKey } from "../../../utils/inventoryHelpers";
 import SupplierCreateModal from "../../../pages/admin/Inventory/SupplierCreateModal";
 
 /* ===========================================================
    Helpers
 =========================================================== */
-const uuid = () => crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+const uuid = createIdempotencyKey;
 
 const createEmptyItem = () => ({
     id: uuid(),
@@ -65,7 +66,7 @@ export default function InventoryPanelEdit({
     ============================================================ */
     const fetchSuppliers = async () => {
         try {
-            const res = await axios.get(`${apiBase}/suppliers`);
+            const res = await apiClient.get(`${apiBase}/suppliers`);
             const list = Array.isArray(res.data)
                 ? res.data
                 : Array.isArray(res.data?.data)

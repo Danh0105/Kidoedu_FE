@@ -6,7 +6,7 @@ import "./css/InventoryProduct.css";
 import { getInventoryStock, inventoryApi } from "../../../services/inventory";
 
 const PLACEHOLDER_IMG = "https://placehold.co/120x120?text=No+Image";
-const movementLabels = { IMPORT: "Nhập kho", EXPORT: "Xuất kho", TRANSFER: "Chuyển kho", ADJUSTMENT: "Điều chỉnh" };
+const movementLabels = { IMPORT: "Nhập kho", EXPORT: "Xuất kho", TRANSFER: "Chuyển kho", ADJUSTMENT: "Điều chỉnh", TRANSFER_OUT: "Chuyển đi", TRANSFER_IN: "Nhận chuyển", RETURN: "Hoàn trả", OPENING: "Tồn đầu kỳ" };
 const movementDate = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 export default function ProductManagement() {

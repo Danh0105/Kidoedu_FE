@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../../utils/axiosClient";
+import { parseInventoryError } from "../../../utils/inventoryHelpers";
 import OrderDetailModal from "./OrderDetailModal";
 import ExportSlipModal from "./ExportSlipModal";
 import CreateOrderModal from "./CreateOrderModal";
@@ -81,7 +82,7 @@ export default function OrderManager() {
                 ...(filters.maxTotal !== "" && { max_total: Number(filters.maxTotal) }),
                 ...(q.trim() && { q: q.trim() }),
             };
-            const res = await axios.get(`${API_BASE}/orders`, { params, signal });
+            const res = await api.get(`${API_BASE}/orders`, { params, signal });
             if (signal?.aborted) return;
             if (page > Math.max(1, res?.data?.meta?.totalPages || 0)) {
                 setPage(Math.max(1, res?.data?.meta?.totalPages || 0));
@@ -119,7 +120,7 @@ export default function OrderManager() {
         if (!window.confirm("Bạn chắc chắn muốn xóa đơn hàng này?")) return;
 
         try {
-            await axios.delete(`${API_BASE}/orders/${id}`);
+            await api.delete(`${API_BASE}/orders/${id}`);
             await fetchOrders();
         } catch (err) {
             console.error("Lỗi xoá đơn:", err);
@@ -134,14 +135,14 @@ export default function OrderManager() {
 
             try {
 
-                const res = await axios.get(`${API_BASE}/orders/${id}`);
+                const res = await api.get(`${API_BASE}/orders/${id}`);
 
                 const order = res.data;
 
                 const items = await Promise.all(
                     order.items.map(async (i) => {
 
-                        const res = await axios.get(
+                        const res = await api.get(
                             `${API_BASE}/orders/batches/${i.variantId}`
                         );
 
@@ -174,7 +175,7 @@ export default function OrderManager() {
 
             const adminId = getAuthInfo()?.sub;
 
-            await axios.patch(`${API_BASE}/orders/${id}/status`, {
+            await api.patch(`${API_BASE}/orders/${id}/status`, {
                 status,
                 adminId,
             });
@@ -187,7 +188,9 @@ export default function OrderManager() {
 
         } catch (err) {
 
-            alert(err.response?.data?.message || "Có lỗi xảy ra");
+            alert(parseInventoryError(err, orders.find((order) => order.orderId === id)?.items?.map((item) => ({
+                variantId: item.variantId, variantName: item.variant?.variantName,
+            }))));
 
         }
     };
@@ -197,7 +200,7 @@ export default function OrderManager() {
         setConfirmError("");
         try {
 
-            await axios.post(`${API_BASE}/orders/confirm/${confirmOrder.orderId}`, {
+            await api.post(`${API_BASE}/orders/confirm/${confirmOrder.orderId}`, {
                 items: costItems.map(({ variantId, quantity, batchId }) => ({ variantId, quantity, batchId })),
             });
 
@@ -214,8 +217,7 @@ export default function OrderManager() {
 
         } catch (err) {
 
-            const message = err.response?.data?.message;
-            setConfirmError(Array.isArray(message) ? message.join(". ") : message || "Không xác nhận được đơn.");
+            setConfirmError(parseInventoryError(err, costItems, "Không xác nhận được đơn."));
 
         } finally {
             setConfirmPending(false);
@@ -246,7 +248,7 @@ export default function OrderManager() {
 
     const openExportSlip = async (orderId) => {
         try {
-            const res = await axios.get(`${API_BASE}/orders/${orderId}`);
+            const res = await api.get(`${API_BASE}/orders/${orderId}`);
 
             setExportOrder(res.data);
             setShowExport(true);
@@ -595,6 +597,7 @@ export default function OrderManager() {
                                 </div>
 
                                 <div className="modal-body">
+                                    <p className="small text-muted">Kho sẽ được trừ khi chuyển sang Đang vận chuyển</p>
 
                                     <table className="table">
                                         <thead>
@@ -650,7 +653,7 @@ export default function OrderManager() {
                                 </div>
 
                                 <div className="modal-footer">
-                                    {confirmError && <p role="alert" className="alert alert-danger w-100 mb-0">{confirmError}</p>}
+                                    {confirmError && <p role="alert" className="alert alert-danger w-100 mb-0" style={{ whiteSpace: "pre-line" }}>{confirmError}</p>}
 
                                     <button
                                         className="btn btn-secondary"
