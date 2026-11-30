@@ -5,18 +5,22 @@
 .ks-shell {
     --ks-brand: #102844;
     --ks-brand-2: #19528d;
-    --ks-accent: #ffc274;
-    --ks-accent-2: #ffae51;
+    --ks-accent: #f9c846;   /* vàng viền logo */
+    --ks-accent-2: #f2b11e;
+    --ks-logo-blue: #1565e6;  /* xanh chữ KIDO */
+    --ks-logo-blue-2: #0b47b3;
     --ks-red: #d70018;
     --ks-ink: #1d2939;
     --ks-muted: #5b6b7d;
     --ks-line: #e4e8ee;
     --ks-bg: #f2f4f7;
     --ks-radius: 12px;
-    background: var(--ks-bg);
+    background: var(--ks-bg) var(--ks-page-bg, none) center top / cover no-repeat fixed;
     color: var(--ks-ink);
     min-height: 100vh;
 }
+/* iOS Safari không hỗ trợ background-attachment: fixed */
+@supports (-webkit-touch-callout: none) { .ks-shell { background-attachment: scroll; } }
 .ks-shell a { text-decoration: none; }
 .ks-shell :is(a, button, summary, input):focus-visible { outline: 2px solid var(--ks-brand-2); outline-offset: 2px; }
 .ks-container { width: min(100% - 32px, 1200px); margin-inline: auto; }
@@ -25,7 +29,7 @@
 .ks-center { display: flex; justify-content: center; margin-top: 16px; }
 
 /* ------------------------------ Dải khuyến mãi trên cùng ------------------------------ */
-.ks-top-promo { background: #0a1b30; overflow: hidden; }
+.ks-top-promo { background: #072f80; overflow: hidden; }
 .ks-top-promo a { display: block; }
 .ks-top-promo-track { display: flex; width: max-content; animation: ks-marquee 40s linear infinite; }
 .ks-top-promo:hover .ks-top-promo-track { animation-play-state: paused; }
@@ -39,16 +43,16 @@
 
 /* ------------------------------ Header ------------------------------ */
 .ks-header { position: sticky; top: 0; z-index: 1030; box-shadow: 0 1px 0 var(--ks-line); }
-.ks-topbar { background: #0a1b30; color: #c9d6e6; font-size: .76rem; }
+.ks-topbar { background: #072f80; color: #d6e4ff; font-size: .76rem; }
 .ks-topbar .ks-container { display: flex; justify-content: space-between; align-items: center; min-height: 28px; gap: 12px; }
 .ks-topbar nav { display: flex; gap: 18px; }
 .ks-topbar a { color: inherit; display: inline-flex; align-items: center; gap: 5px; }
 .ks-topbar a:hover { color: #fff; }
 
-.ks-mainbar { background: var(--ks-brand); color: #fff; }
+.ks-mainbar { background: linear-gradient(90deg, var(--ks-logo-blue-2), var(--ks-logo-blue) 55%, #2a7bf0); color: #fff; box-shadow: inset 0 -3px 0 var(--ks-accent); }
 .ks-mainbar-inner { display: flex; align-items: center; gap: 14px; min-height: 64px; }
 .ks-brand { display: inline-flex; align-items: center; gap: 8px; color: #fff; font-weight: 800; font-size: 1.15rem; letter-spacing: -.03em; flex-shrink: 0; }
-.ks-brand img { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 10px; padding: 2px; }
+.ks-brand img { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 10px; padding: 2px; box-shadow: 0 0 0 2px var(--ks-accent); }
 .ks-brand:hover { color: var(--ks-accent); }
 
 .ks-mega-wrap { position: relative; align-self: stretch; display: flex; align-items: center; }
@@ -78,8 +82,8 @@
 .ks-search-icon { position: absolute; left: 12px; color: #8a97a8; pointer-events: none; }
 .ks-search input { flex: 1; min-width: 0; border: 0; background: transparent; height: 100%; padding: 0 10px 0 38px; border-radius: 10px 0 0 10px; color: var(--ks-ink); font-size: .92rem; }
 .ks-search input:focus { outline: none; }
-.ks-search:focus-within { box-shadow: 0 0 0 3px rgba(255,194,116,.6); }
-.ks-search button { border: 0; height: 34px; margin-right: 4px; padding: 0 16px; border-radius: 8px; background: var(--ks-accent); color: var(--ks-brand); font-weight: 800; font-size: .88rem; }
+.ks-search:focus-within { box-shadow: 0 0 0 3px rgba(249,200,70,.75); }
+.ks-search button { border: 0; height: 34px; margin-right: 4px; padding: 0 16px; border-radius: 8px; background: var(--ks-accent); color: var(--ks-logo-blue-2); font-weight: 800; font-size: .88rem; }
 .ks-search button:hover { background: var(--ks-accent-2); }
 
 .ks-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
@@ -92,7 +96,7 @@
 .ks-cart-icon { position: relative; display: inline-flex; }
 .ks-cart-count {
     position: absolute; top: -8px; right: -10px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
-    background: var(--ks-red); color: #fff; font-size: .68rem; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--ks-brand);
+    background: var(--ks-accent); color: var(--ks-logo-blue-2); font-size: .68rem; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--ks-logo-blue);
 }
 .ks-account { position: relative; }
 .ks-popup { position: absolute; right: 0; top: calc(100% + 8px); min-width: 180px; background: #fff; border-radius: 10px; box-shadow: 0 12px 30px rgba(16,40,68,.2); padding: 6px; z-index: 5; }
@@ -100,21 +104,22 @@
 .ks-popup :is(a, button):hover { background: #eef4fb; color: var(--ks-brand-2); }
 .ks-hotline { display: inline-flex; align-items: center; gap: 8px; margin-left: 6px; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; }
 .ks-hotline span { display: flex; flex-direction: column; font-weight: 800; font-size: .88rem; line-height: 1.15; }
-.ks-hotline small { font-weight: 500; font-size: .7rem; color: #c9d6e6; }
+.ks-hotline small { font-weight: 500; font-size: .7rem; color: #d6e4ff; }
+.ks-hotline svg { color: var(--ks-accent); }
 .ks-hotline:hover { background: rgba(255,255,255,.2); color: #fff; }
 
 .ks-catnav { background: #fff; border-bottom: 1px solid var(--ks-line); }
 .ks-catnav ul { list-style: none; margin-block: 0; padding: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .ks-catnav ul::-webkit-scrollbar { display: none; }
 .ks-catnav a { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; color: var(--ks-ink); font-size: .86rem; font-weight: 600; white-space: nowrap; border-bottom: 2px solid transparent; }
-.ks-catnav a svg { color: var(--ks-brand-2); }
-.ks-catnav a:hover, .ks-catnav a[aria-current] { color: var(--ks-brand-2); border-bottom-color: var(--ks-accent-2); }
+.ks-catnav a svg { color: var(--ks-logo-blue); }
+.ks-catnav a:hover, .ks-catnav a[aria-current] { color: var(--ks-logo-blue); border-bottom-color: var(--ks-accent-2); }
 .ks-catnav-sep { width: 1px; background: var(--ks-line); margin: 8px 6px; flex-shrink: 0; }
 
 .ks-drawer-backdrop { position: fixed; inset: 0; background: rgba(10,27,48,.5); z-index: 1050; }
 .ks-drawer { position: absolute; inset: 0 auto 0 0; width: min(86vw, 340px); background: #fff; overflow-y: auto; padding-bottom: 20px; animation: ks-slide .2s ease; }
 @keyframes ks-slide { from { transform: translateX(-100%); } }
-.ks-drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 16px; background: var(--ks-brand); color: #fff; }
+.ks-drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 16px; background: var(--ks-logo-blue); color: #fff; }
 .ks-drawer-links, .ks-drawer-cats { list-style: none; margin: 0; padding: 0; }
 .ks-drawer-links a { display: block; padding: 12px 16px; color: var(--ks-ink); font-weight: 600; border-bottom: 1px solid var(--ks-line); }
 .ks-drawer-links a.active { color: var(--ks-brand-2); }
@@ -386,11 +391,6 @@
 .ks-specs h5 { font-size: .95rem; }
 .ks-manual-links { display: flex; gap: 8px; flex-wrap: wrap; }
 .ks-manual-steps { margin: 12px 0 0; padding-left: 20px; }
-
-/* ------------------------------ Footer (giữ quy tắc cũ của trang chủ) ------------------------------ */
-.kido-home-footer :is(.bounce-animation, .pulse-animation, .hotline-bubble, .hotline-banner) { display: none !important; }
-.kido-home-footer .chatbot-button { bottom: 18px; right: 18px; width: 48px; height: 48px; z-index: 25; }
-.kido-home-footer .chatbot-window { bottom: 76px; right: 18px; max-width: calc(100vw - 36px); max-height: calc(100dvh - 94px); }
 
 /* ------------------------------ Responsive ------------------------------ */
 @media (max-width: 1100px) {
