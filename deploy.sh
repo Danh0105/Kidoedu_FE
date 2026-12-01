@@ -10,7 +10,8 @@ git pull origin main
 
 if [ ! -d node_modules ] || [ "$OLD_LOCK" != "$(lock_hash)" ]; then
   echo "👉 package-lock thay đổi, cài dependencies..."
-  npm install --legacy-peer-deps
+  npm ci --legacy-peer-deps   # ci: cài đúng theo lock, không sửa package-lock.json
+  git checkout -- yarn.lock 2>/dev/null || true   # npm tự sửa yarn.lock, trả lại để lần pull sau không bị conflict
 else
   echo "👉 Dependencies không đổi, bỏ qua npm install."
 fi
@@ -30,7 +31,5 @@ rm -rf dist_old
 mv dist_tmp dist
 rm -rf dist_old
 
-echo "👉 Reload PM2..."
-pm2 reload kidoedu-fe --update-env || pm2 start npm --name kidoedu-fe -- run start
-
+# Nginx (kidoedu.edu.vn) đọc thẳng file tĩnh trong dist/, không cần PM2 hay reload gì thêm.
 echo "✅ Deploy thành công!"
