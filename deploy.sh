@@ -16,9 +16,8 @@ else
 fi
 
 echo "👉 Build project vào dist_tmp (web vẫn chạy bằng dist cũ)..."
-# Tắt source map và ESLint để build nhanh, ít tốn RAM/CPU
 rm -rf dist_tmp
-BUILD_PATH=dist_tmp GENERATE_SOURCEMAP=false DISABLE_ESLINT_PLUGIN=true npx react-scripts build
+npx vite build --outDir dist_tmp --emptyOutDir
 
 if [ ! -f dist_tmp/index.html ]; then
   echo "❌ Không tìm thấy dist_tmp/index.html, dừng deploy (dist cũ giữ nguyên)."
