@@ -7,11 +7,11 @@ const app = express();
 const PORT = 4000;
 
 // ====== LOAD BUILD FILE 1 LẦN (tăng tốc) ======
-const indexPath = path.resolve(__dirname, "../build/index.html");
+const indexPath = path.resolve(__dirname, "../dist/index.html");
 const indexFile = fs.readFileSync(indexPath, "utf8");
 
 // ====== STATIC FILES ======
-app.use(express.static(path.resolve(__dirname, "../build")));
+app.use(express.static(path.resolve(__dirname, "../dist")));
 
 // ====== HELPER: remove html tag ======
 function stripHtml(html = "") {
