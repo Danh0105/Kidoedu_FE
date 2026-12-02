@@ -6,6 +6,7 @@ import CheckoutAddress from "../../components/user/CheckoutAddress";
 import useCheckoutShipping from "../../hooks/useCheckoutShipping";
 import { customerAuthorization, customerApiError } from "../../services/customerAddresses";
 import ModalPayment from "../../components/user/ModalPayment";
+import usePaymentMethods from "../../hooks/usePaymentMethods";
 import '../../components/user/Checkout.css';
 import { QRCodeCanvas } from "qrcode.react";
 import calcDiscount from "../../utils/calcDiscount";
@@ -42,6 +43,7 @@ export default function Checkout() {
     icon: "https://cdn-icons-png.flaticon.com/512/1041/1041872.png",
   });
   const [vietQrBase64, setVietQrBase64] = useState(null);
+  const { options: paymentOptions, loaded: paymentLoaded } = usePaymentMethods();
   const [showQrModal, setShowQrModal] = useState(false);
 
   useEffect(() => {
@@ -272,6 +274,15 @@ export default function Checkout() {
     };
     setOpt(methods[selectedMethod]);
   };
+
+  // Admin có thể tắt phương thức: nếu phương thức đang chọn bị tắt thì chuyển sang phương thức khả dụng đầu tiên.
+  useEffect(() => {
+    if (paymentLoaded && paymentOptions.length && !paymentOptions.some((o) => o.id === method)) {
+      handleConfirm(paymentOptions[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentLoaded, paymentOptions, method]);
+  const noPaymentMethod = paymentLoaded && paymentOptions.length === 0;
 
   const placeOrder = (address) => {
     if (method === "momo") return handleMomoPayment(address);
@@ -545,6 +556,8 @@ export default function Checkout() {
               show={showModalPayment}
               onClose={() => setShowModalPayment(false)}
               onConfirm={handleConfirm}
+              options={paymentOptions}
+              value={method}
             />
           </div>
         </div>
@@ -600,7 +613,7 @@ export default function Checkout() {
           <button
             className="btn btn-danger px-4 w-sm-auto"
             onClick={handlePlaceOrder}
-            disabled={addressBook?.loading || !!addressBook?.error}
+            disabled={addressBook?.loading || !!addressBook?.error || noPaymentMethod}
           >
             Đặt hàng
           </button>

@@ -1,7 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PAYMENT_OPTIONS } from "../../hooks/usePaymentMethods";
 
-export default function ModalPayment({ show, onClose, onConfirm }) {
-  const [paymentMethod, setPaymentMethod] = useState("cod");
+export default function ModalPayment({ show, onClose, onConfirm, options = PAYMENT_OPTIONS, value }) {
+  const [paymentMethod, setPaymentMethod] = useState(value ?? "cod");
+
+  useEffect(() => {
+    if (show) setPaymentMethod(value ?? options[0]?.id ?? "cod");
+  }, [show, value, options]);
 
   if (!show) return null;
 
@@ -9,29 +14,6 @@ export default function ModalPayment({ show, onClose, onConfirm }) {
     onConfirm(paymentMethod);
     onClose();
   };
-
-  const options = [
-    {
-      id: "cod",
-      label: "Thanh toán khi nhận hàng (COD)",
-      icon: "https://cdn-icons-png.flaticon.com/512/1041/1041872.png",
-    },
-    {
-      id: "momo",
-      label: "Thanh toán qua MoMo",
-      icon: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZcQPC-zWVyFOu9J2OGl0j2D220D49D0Z7BQ&s",
-    },
-    {
-      id: "vnpay",
-      label: "Thanh toán qua VNPay",
-      icon: "https://stcd02206177151.cloud.edgevnpay.vn/assets/images/logo-icon/logo-primary.svg",
-    },
-    {
-      id: "bank",
-      label: "Thanh toán qua VietQR",
-      icon: "https://play-lh.googleusercontent.com/22cJzF0otG-EmmQgILMRTWFPnx0wTCSDY9aFaAmOhHs30oNHxi63KcGwUwmbR76Msko",
-    },
-  ];
 
   return (
     <div
@@ -54,6 +36,9 @@ export default function ModalPayment({ show, onClose, onConfirm }) {
 
           <div className="modal-body">
             <div className="row g-3">
+              {options.length === 0 && (
+                <div className="col-12 text-muted">Hiện chưa có phương thức thanh toán khả dụng.</div>
+              )}
               {options.map((opt) => (
                 <div className="col-12" key={opt.id}>
                   <div
@@ -91,6 +76,7 @@ export default function ModalPayment({ show, onClose, onConfirm }) {
             <button
               type="button"
               className="btn btn-primary"
+              disabled={!options.some((opt) => opt.id === paymentMethod)}
               onClick={handleConfirm}
             >
               Xác nhận

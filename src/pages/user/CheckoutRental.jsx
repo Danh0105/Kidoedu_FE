@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useMemo, useState, useContext } from "react";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import CheckoutAddress from "../../components/user/CheckoutAddress";
 import useCheckoutShipping from "../../hooks/useCheckoutShipping";
 import { customerAuthorization, customerApiError } from "../../services/customerAddresses";
 import ModalPayment from "../../components/user/ModalPayment";
+import usePaymentMethods from "../../hooks/usePaymentMethods";
 
 const PLACEHOLDER_IMG = "https://placehold.co/600x600?text=No+Image";
 export default function CheckoutRental() {
@@ -29,6 +30,14 @@ export default function CheckoutRental() {
   useEffect(() => {
     if (selectedProducts?.length) setProducts(selectedProducts);
   }, [selectedProducts]);
+
+  // Thuê sản phẩm chỉ hỗ trợ COD và MoMo; lọc thêm theo cấu hình bật/tắt của admin.
+  const { options: allPaymentOptions, loaded: paymentLoaded } = usePaymentMethods();
+  const paymentOptions = useMemo(
+    () => allPaymentOptions.filter((o) => o.id === "cod" || o.id === "momo"),
+    [allPaymentOptions]
+  );
+  const noPaymentMethod = paymentLoaded && paymentOptions.length === 0;
 
   // Tính tổng tiền
   const totalPrice = products.reduce(
@@ -154,6 +163,13 @@ export default function CheckoutRental() {
     setOpt(methods[selectedMethod]);
   };
 
+  useEffect(() => {
+    if (paymentLoaded && paymentOptions.length && !paymentOptions.some((o) => o.id === method)) {
+      handleConfirm(paymentOptions[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentLoaded, paymentOptions, method]);
+
   // 🧱 RENDER
   return (
     <div className="checkout-page">
@@ -255,6 +271,8 @@ export default function CheckoutRental() {
               show={showModalPayment}
               onClose={() => setShowModalPayment(false)}
               onConfirm={handleConfirm}
+              options={paymentOptions}
+              value={method}
             />
           </div>
         </div>
@@ -284,7 +302,7 @@ export default function CheckoutRental() {
           <button
             className="btn btn-danger px-4 w-100 w-sm-auto"
             onClick={method === "momo" ? handleMomoPayment : handleSubmit}
-            disabled={addressBook?.loading || !!addressBook?.error}
+            disabled={addressBook?.loading || !!addressBook?.error || noPaymentMethod}
           >
             Đặt hàng
           </button>
