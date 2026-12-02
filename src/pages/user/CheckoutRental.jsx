@@ -3,7 +3,9 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { useNavigate } from "react-router-dom";
 import { CartContext } from "../../hooks/CartContext";
-import ModalInfo from "../../components/user/ModalInfo";
+import CheckoutAddress from "../../components/user/CheckoutAddress";
+import useCheckoutShipping from "../../hooks/useCheckoutShipping";
+import { customerAuthorization, customerApiError } from "../../services/customerAddresses";
 import ModalPayment from "../../components/user/ModalPayment";
 
 const PLACEHOLDER_IMG = "https://placehold.co/600x600?text=No+Image";
@@ -13,7 +15,9 @@ export default function CheckoutRental() {
 
   // STATE
   const [products, setProducts] = useState([]);
-  const [shippingInfo, setShippingInfo] = useState(null);
+  const shipping = useCheckoutShipping(selectedProducts);
+  const { customer, addressBook, shippingInfo } = shipping;
+  const [showAddressModal, setShowAddressModal] = useState(false);
   const [showModalPayment, setShowModalPayment] = useState(false);
   const [method, setMethod] = useState("cod");
   const [opt, setOpt] = useState({
@@ -22,27 +26,9 @@ export default function CheckoutRental() {
     icon: "https://cdn-icons-png.flaticon.com/512/1041/1041872.png",
   });
 
-  // Lấy thông tin sản phẩm và shipping từ cookie
   useEffect(() => {
     if (selectedProducts?.length) setProducts(selectedProducts);
-    const saved = Cookies.get("shippingInfo");
-    if (saved) {
-      try {
-        let data = JSON.parse(saved);
-        if (!Array.isArray(data)) {
-          data = [data];
-        }
-
-        const defaultAddress = data.find(item => item.address?.is_default === true);
-
-        setShippingInfo(defaultAddress || data[0]); // fallback: nếu chưa có mặc định
-      } catch (err) {
-        console.error("Không thể parse shippingInfo từ cookie:", err);
-      }
-    }
-
   }, [selectedProducts]);
-
 
   // Tính tổng tiền
   const totalPrice = products.reduce(
@@ -52,52 +38,76 @@ export default function CheckoutRental() {
   const shippingFee = 0;
   const finalTotal = totalPrice + shippingFee;
 
+  function createCustomerOrder(paymentMethod) {
+    const { API, ...body } = shippingInfo;
+    return axios.post(API, {
+      ...body,
+      paymentMethod,
+      items: selectedProducts.map((product) => ({
+        variantId: product.variant?.variantId ?? product.variantId,
+        productId: product.productId ?? product.data?.productId,
+        quantity: product.quantity,
+        pricePerUnit: Number(product.variant?.price ?? product.pricing ?? product.price ?? product.data?.price),
+      })),
+    }, customerAuthorization(customer.token));
+  }
+
   // 🧾 Xử lý đặt hàng COD
   const handleSubmit = async () => {
-    const saved = Cookies.get("shippingInfo");
-    if (!saved) {
-      alert("⚠️ Vui lòng nhập thông tin giao hàng trước khi đặt hàng!");
+    if (!shippingInfo) {
+      if (customer) setShowAddressModal(true);
+      else alert("⚠️ Vui lòng nhập thông tin giao hàng trước khi đặt hàng!");
       return;
     }
 
     try {
-
-      shippingInfo.items = selectedProducts.map((p) => ({
-        variantId: p.variant.variantId,
-        quantity: p.quantity,
-        prices: p.variant.price
-      }));
-
-
-      const url = shippingInfo.API;
-
-      delete shippingInfo.API;
-
-      const res = await axios.post(url, shippingInfo);
-      navigate("/invoice", { state: { order: res.data.order, items: products } });
+      const { API, ...body } = shippingInfo;
+      const res = customer ? await createCustomerOrder("cod") : await axios.post(API, {
+        ...body,
+        items: selectedProducts.map((p) => ({
+          variantId: p.variant.variantId,
+          quantity: p.quantity,
+          prices: p.variant.price,
+        })),
+      });
+      navigate("/invoice", { state: { order: res.data.order ?? res.data, items: products } });
     } catch (err) {
-      console.error("❌ Lỗi gửi đơn hàng:", err);
-      alert("Đã xảy ra lỗi khi gửi đơn hàng. Vui lòng thử lại!");
+      console.error("Lỗi gửi đơn hàng:", err);
+      const fallback = "Đã xảy ra lỗi khi gửi đơn hàng. Vui lòng thử lại!";
+      alert(customer ? customerApiError(err, fallback) : fallback);
     }
   };
 
   // 💳 Thanh toán MoMo
   const handleMomoPayment = async () => {
     try {
-      const saved = Cookies.get("shippingInfo");
+      if (customer) {
+        if (!shippingInfo) {
+          setShowAddressModal(true);
+          return;
+        }
+        const { data } = await createCustomerOrder("momo");
+        const order = data.order ?? data;
+        const res = await axios.post(`${process.env.REACT_APP_API_URL}/momo/create-payment`, {
+          orderId: order.orderId,
+          amount: Number(order.totalAmount),
+        });
+        if (res.data?.payUrl) window.location.href = res.data.payUrl;
+        else alert("❌ Không thể tạo thanh toán MoMo.");
+        return;
+      }
 
+      const saved = Cookies.get("shippingInfo");
       if (!saved) {
         alert("⚠️ Vui lòng nhập thông tin giao hàng trước khi thanh toán!");
         return;
       }
 
-      const shipping = JSON.parse(saved);
       const orderId = `ORD-${Date.now()}`;
-
       localStorage.setItem("pendingOrder", JSON.stringify({
         orderId,
         products,
-        shippingInfo: shipping,
+        shippingInfo: JSON.parse(saved),
         method: "momo",
       }));
 
@@ -116,7 +126,8 @@ export default function CheckoutRental() {
       else alert("❌ Không thể tạo thanh toán MoMo.");
     } catch (error) {
       console.error("Lỗi thanh toán MoMo:", error);
-      alert("Đã xảy ra lỗi khi kết nối MoMo.");
+      const fallback = "Đã xảy ra lỗi khi kết nối MoMo.";
+      alert(customer ? customerApiError(error, fallback) : fallback);
     }
   };
 
@@ -146,70 +157,10 @@ export default function CheckoutRental() {
   // 🧱 RENDER
   return (
     <div className="checkout-page">
-      {/* ========== Thông tin giao hàng ========== */}
-      <div className="container my-3 bg-white custom-border-top p-3 rounded-3 shadow-sm">
-        <div className="mb-2 d-flex align-items-center">
-          <i className="bi bi-geo-alt-fill text-danger me-2"></i>
-          <span className="fw-bold text-danger">Địa Chỉ Nhận Hàng</span>
-        </div>
-
-        {shippingInfo ? (
-          <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
-            <div className="me-0 me-md-3">
-              <div className="fw-bold mb-2 text-wrap">
-                {shippingInfo.address?.full_name} - (+84){" "}
-                {shippingInfo.address?.phone_number}
-              </div>
-              <div className="text-wrap">
-                {shippingInfo.address?.street},{" "}
-                {shippingInfo.address?.ward},{" "}
-                {shippingInfo.address?.district},{" "}
-                {shippingInfo.address?.city}
-              </div>
-
-              {shippingInfo.companyName && (
-                <div className="mt-2 small">
-                  <strong>Tên công ty:</strong> {shippingInfo.companyName} |{" "}
-                  <strong>Email:</strong> {shippingInfo.businessEmail} |{" "}
-                  <strong>MST:</strong> {shippingInfo.taxId}
-                </div>
-              )}
-            </div>
-
-            <div className="text-end ms-auto">
-              {shippingInfo.address.is_default ? (
-                <span className="badge bg-light text-danger border border-danger me-2 d-none d-sm-inline">
-                  Mặc định
-                </span>
-              ) : (
-                <></>
-              )}
-              <a
-                href="#"
-                className="text-primary text-decoration-none"
-                data-bs-toggle="modal"
-                data-bs-target="#staticBackdrop"
-              >
-                Thay đổi
-              </a>
-              <ModalInfo onUpdate={setShippingInfo} />
-            </div>
-          </div>
-        ) : (
-          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span className="text-muted">Chưa có địa chỉ nhận hàng</span>
-            <a
-              href="#"
-              className="text-primary text-decoration-none"
-              data-bs-toggle="modal"
-              data-bs-target="#staticBackdrop"
-            >
-              Thêm ngay
-            </a>
-            <ModalInfo onUpdate={setShippingInfo} />
-          </div>
-        )}
-      </div>
+      <CheckoutAddress shipping={shipping} showModal={showAddressModal}
+        onOpen={() => setShowAddressModal(true)}
+        onClose={() => setShowAddressModal(false)}
+        onSelect={() => setShowAddressModal(false)} />
 
       {/* ========== Danh sách sản phẩm ========== */}
       <div className="container bg-white rounded-3 shadow-sm my-3 p-3">
@@ -333,6 +284,7 @@ export default function CheckoutRental() {
           <button
             className="btn btn-danger px-4 w-100 w-sm-auto"
             onClick={method === "momo" ? handleMomoPayment : handleSubmit}
+            disabled={addressBook?.loading || !!addressBook?.error}
           >
             Đặt hàng
           </button>

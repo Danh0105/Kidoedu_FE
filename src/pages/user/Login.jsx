@@ -57,6 +57,7 @@ export default function Login() {
             }
 
             localStorage.setItem("access_token", data.access_token);
+            window.dispatchEvent(new Event("storage"));
 
             const decoded = getAuthInfo();
             console.log("   decoded", decoded);

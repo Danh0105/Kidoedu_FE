@@ -15,6 +15,7 @@ import Cart from "../pages/user/Cart";
 import About from "../pages/user/About";
 import ProductDetail from "../pages/user/ProductDetail";
 import Checkout from "../pages/user/Checkout";
+import AddressBook from "../pages/user/AddressBook";
 import Order from "../pages/user/Order";
 import Invoice from "../pages/user/Invoice";
 import ChatBox from "../components/user/ChatBox";
@@ -120,6 +121,9 @@ export default function AppRoutes() {
             </Route>
             <Route path="/checkoutrental" element={<UserLayout />}>
                 <Route index element={<CheckoutRental />} />
+            </Route>
+            <Route path="/tai-khoan/so-dia-chi" element={<UserLayout />}>
+                <Route index element={<AddressBook />} />
             </Route>
             <Route path="/order" element={<UserLayout />}>
                 <Route index element={<Order />} />

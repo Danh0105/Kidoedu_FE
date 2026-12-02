@@ -1,10 +1,10 @@
-import axios from "axios";
 import React, { useEffect, useState } from "react";
 import Cookies from "js-cookie";
+import CustomerAddressBook, { AddressDialog } from "./CustomerAddressBook";
+import { fetchAddressLocations } from "../../services/addressLocations";
 import "../user/css/ModalInfo.css";
 
 /* ================== CONSTANT & UTILS ================== */
-const CITY_API = "https://esgoo.net/api-tinhthanh";
 const fakeNames = ["Nguyễn Văn A", "Trần Thị B", "Lê Văn C", "Phạm Thị D"];
 
 const generateFakeName = () =>
@@ -14,7 +14,17 @@ const generateFakeEmail = () =>
   `guest_${Date.now()}@noemail.local`;
 
 /* ================== COMPONENT ================== */
-export default function ModalInfo({ onUpdate, onClose }) {
+export default function ModalInfo({ addressBook, selectedId, onUpdate, onClose }) {
+  return addressBook ? (
+    <AddressDialog title="Chọn địa chỉ nhận hàng" onClose={onClose}>
+      <CustomerAddressBook book={addressBook} selectedId={selectedId} onSelect={onUpdate} />
+    </AddressDialog>
+  ) : (
+    <GuestModalInfo onUpdate={onUpdate} onClose={onClose} />
+  );
+}
+
+function GuestModalInfo({ onUpdate, onClose }) {
   /* ================== STATE ================== */
   const [citys, setCitys] = useState([]);
   const [districts, setDistricts] = useState([]);
@@ -75,19 +85,16 @@ export default function ModalInfo({ onUpdate, onClose }) {
 
   /* ================== API ================== */
   const fetchCitys = async () => {
-    const res = await axios.get(`${CITY_API}/1/0.htm`);
-    setCitys(res.data.data || []);
+    setCitys(await fetchAddressLocations(1, 0));
   };
 
   const fetchDistricts = async (cityId) => {
-    const res = await axios.get(`${CITY_API}/2/${cityId}.htm`);
-    setDistricts(res.data.data || []);
+    setDistricts(cityId ? await fetchAddressLocations(2, cityId) : []);
     setWards([]);
   };
 
   const fetchWards = async (districtId) => {
-    const res = await axios.get(`${CITY_API}/3/${districtId}.htm`);
-    setWards(res.data.data || []);
+    setWards(districtId ? await fetchAddressLocations(3, districtId) : []);
   };
 
   /* ================== HANDLER ================== */

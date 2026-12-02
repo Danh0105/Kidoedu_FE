@@ -1,3 +1,4 @@
+import useCustomerSession from "../../hooks/useCustomerSession";
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -95,6 +96,7 @@ function TopPromo() {
 }
 
 export default function Header() {
+    const customer = useCustomerSession();
     const navigate = useNavigate();
     const location = useLocation();
     const { roots } = useCategories();
@@ -158,9 +160,13 @@ export default function Header() {
 
     const logout = () => {
         setCartCount(CartCT.length);
+        if (customer && customer.token === localStorage.getItem('access_token')) {
+            localStorage.removeItem('access_token');
+        }
         localStorage.removeItem('Authorization');
         localStorage.removeItem('role');
         setIsLoggedIn(false);
+        window.dispatchEvent(new Event("storage"));
         navigate("/login");
     };
 
@@ -206,13 +212,14 @@ export default function Header() {
                     </form>
 
                     <div className="ks-actions">
-                        {isLoggedIn ? (
+                        {(customer || isLoggedIn) ? (
                             <details className="ks-account">
                                 <summary className="ks-hbtn" aria-label="Tài khoản">
                                     <UserRound size={20} /><span className="ks-hbtn-label">Tài khoản</span>
                                 </summary>
                                 <div className="ks-popup">
                                     <Link to="/order">Đơn hàng của tôi</Link>
+                                    {customer && <Link to="/tai-khoan/so-dia-chi">Sổ địa chỉ</Link>}
                                     <button type="button" onClick={logout}>Đăng xuất</button>
                                 </div>
                             </details>
