@@ -1,5 +1,10 @@
 import { jwtDecode } from "jwt-decode";
 
+export function setAccessToken(token) {
+    localStorage.setItem("access_token", token);
+    window.dispatchEvent(new Event("storage"));
+}
+
 export function getAuthInfo() {
     const token = localStorage.getItem("access_token");
     if (!token) return null;

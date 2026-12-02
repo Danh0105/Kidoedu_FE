@@ -6,7 +6,7 @@ import { Expo, gsap, Quad } from 'gsap';
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { TweenMax } from 'gsap/gsap-core';
 import { jwtDecode } from 'jwt-decode';
-import { getAuthInfo } from '../../utils/getAuthInfo';
+import { getAuthInfo, setAccessToken } from '../../utils/getAuthInfo';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -56,8 +56,7 @@ export default function Login() {
                 return;
             }
 
-            localStorage.setItem("access_token", data.access_token);
-            window.dispatchEvent(new Event("storage"));
+            setAccessToken(data.access_token);
 
             const decoded = getAuthInfo();
             console.log("   decoded", decoded);

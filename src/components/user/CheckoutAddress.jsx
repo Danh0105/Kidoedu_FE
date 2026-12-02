@@ -1,8 +1,9 @@
 import React from "react";
 import ModalInfo from "./ModalInfo";
+import { openPhoneAuth } from "./PhoneAuthModal";
 
 export default function CheckoutAddress({ shipping, showModal, onOpen, onClose, onSelect }) {
-  const { shippingInfo, addressBook, selectAddress } = shipping;
+  const { customer, shippingInfo, addressBook, selectAddress } = shipping;
   const address = shippingInfo?.address;
 
   return (
@@ -11,6 +12,12 @@ export default function CheckoutAddress({ shipping, showModal, onOpen, onClose, 
         <i className="bi bi-geo-alt-fill text-danger me-2" aria-hidden="true" />
         <span className="fw-bold text-danger">Địa Chỉ Nhận Hàng</span>
       </div>
+      {!customer && (
+        <button type="button" className="btn btn-link p-0 mb-2 small text-start"
+          aria-haspopup="dialog" onClick={openPhoneAuth}>
+          Đăng nhập bằng số điện thoại để dùng sổ địa chỉ
+        </button>
+      )}
       {addressBook?.loading ? (
         <span className="text-muted" role="status">Đang tải địa chỉ nhận hàng…</span>
       ) : addressBook?.error ? (

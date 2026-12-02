@@ -10,6 +10,7 @@ import {
 import logo from "../../assets/user/Logo.png";
 import { CartContext } from '../../hooks/CartContext';
 import { useCategories } from '../../hooks/useCategories';
+import { openPhoneAuth } from '../../components/user/PhoneAuthModal';
 import { categoryIcon, HOTLINE, HOTLINE_TEL, imgUrl } from '../../components/user/shop/shopUtils';
 
 const pageLinks = [
@@ -224,9 +225,10 @@ export default function Header() {
                                 </div>
                             </details>
                         ) : (
-                            <Link to="/login" className="ks-hbtn" aria-label="Đăng nhập">
+                            <button type="button" className="ks-hbtn" aria-label="Đăng nhập"
+                                aria-haspopup="dialog" onClick={openPhoneAuth}>
                                 <UserRound size={20} /><span className="ks-hbtn-label">Đăng nhập</span>
-                            </Link>
+                            </button>
                         )}
                         <Link to="/cart" className="ks-hbtn ks-cartbtn" aria-label={`Giỏ hàng (${count} sản phẩm)`}>
                             <span className="ks-cart-icon">
