@@ -12,6 +12,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import calcDiscount from "../../utils/calcDiscount";
 import VoucherForm from "../../components/user/CheckoutPage/VoucherForm";
 import { applyVoucher as applyVoucherApi } from "../../services/promotion";
+import { onRealtime } from "../../services/realtime";
 import vtblogo from '../../assets/user/vtblogo.png'
 const formatTime = (seconds) => {
   const m = Math.floor(seconds / 60);
@@ -220,6 +221,20 @@ export default function Checkout() {
   };
   const startCheckingPayment = (orderId) => {
     let retry = 0;
+    let done = false;
+    const succeed = () => {
+      if (done) return;
+      done = true;
+      clearInterval(interval);
+      stopRealtime();
+      setShowQrModal(false);
+      window.location.href =
+        `https://www.kidoedu.edu.vn/payment-result?orderId=${orderId}`;
+    };
+    // Khách đã đăng nhập: nhận "đã thanh toán" ngay qua realtime; polling bên dưới vẫn chạy làm dự phòng.
+    const stopRealtime = onRealtime("order.paid", (data) => {
+      if (Number(data?.orderId) === Number(orderId)) succeed();
+    });
 
     const interval = setInterval(async () => {
       try {
@@ -229,17 +244,12 @@ export default function Checkout() {
           `${process.env.REACT_APP_API_URL}/orders/${orderId}/status`
         );
 
-        if (res.data.paymentStatus === "Paid") {
-          clearInterval(interval);
-          setShowQrModal(false);
-
-          window.location.href =
-            `https://www.kidoedu.edu.vn/payment-result?orderId=${orderId}`;
-        }
+        if (res.data.paymentStatus === "Paid") succeed();
 
         // stop sau 10 phút
         if (retry >= 200) {
           clearInterval(interval);
+          stopRealtime();
         }
       } catch (err) {
         console.error("Check payment error:", err);

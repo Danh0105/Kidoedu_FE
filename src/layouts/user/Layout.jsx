@@ -5,6 +5,7 @@ import Header from './Header';
 import Content from './Content';
 import Footer from './Footer';
 import { PhoneAuthHost } from '../../components/user/PhoneAuthModal';
+import OrderRealtimeNotice from '../../components/user/OrderRealtimeNotice';
 import defaultBg from '../../assets/user/kido-bg.svg';
 import { imgUrl } from '../../components/user/shop/shopUtils';
 import '../../styles/user/shop.css';
@@ -38,6 +39,7 @@ export default function Layout() {
 
   return (
     <div className="ks-shell" style={{ '--ks-page-bg': `url("${bg}")` }}>
+      <OrderRealtimeNotice />
       <Header />
       <Content />
       {/* Trang chủ dùng chung sticker trái/phải và nút liên hệ nổi như các trang khác */}
