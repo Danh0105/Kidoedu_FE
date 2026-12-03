@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useContext } from 'react';
+import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import { NavLink } from 'react-router-dom';
 import Cookies from 'js-cookie';
@@ -33,82 +34,24 @@ export default function Cart() {
             // ============================================
             // 🧑‍💻 2️⃣ NGƯỜI DÙNG ĐĂNG NHẬP
             // ============================================
-            /*    let decoded;
-               try {
-                   decoded = jwtDecode(token);
-               } catch (err) {
-                   console.error("Token không hợp lệ:", err);
-                   return;
-               }
-   
-               const resCart = await axios.get(
-                   `${process.env.REACT_APP_API_URL}/cart/${decoded.sub}`,
-                   { headers: { Authorization: `Bearer ${token}` } }
-               );
-   
-               const cart = resCart.data;
-               if (!cart?.items?.length) {
-                   setProducts([]);
-                   setCartCount(0);
-                   return;
-               }
-   
-               // 🔹 Lấy danh sách productId trong giỏ hàng
-               const productIds = cart.items.map((item) => item?.productId);
-               const productRequests = productIds.map((id) =>
-                   axios.get(`${process.env.REACT_APP_API_URL}/products/${id}`)
-               );
-               const responses = await Promise.all(productRequests);
-   
-               // 🔹 Bổ sung thông tin biến thể + giá
-               const productsData = await Promise.all(
-                   responses.map(async (res, idx) => {
-                       const base = res.data;
-                       const cartItem = cart.items[idx];
-                       const variant = cartItem?.selectedVariant || null;
-                       let variantData = variant;
-   
-                       if (variant?.variantId) {
-                           try {
-                               const [resVariant, resPrice] = await Promise.allSettled([
-                                   axios.get(
-                                       `${process.env.REACT_APP_API_URL}/products/${base.data.productId}/variants/${variant.variantId}`
-                                   ),
-                                   axios.get(
-                                       `${process.env.REACT_APP_API_URL}/products/${base.data.productId}/variants/${variant.variantId}/prices`
-                                   ),
-                               ]);
-   
-                               const variantInfo =
-                                   resVariant.status === "fulfilled"
-                                       ? resVariant.value.data
-                                       : variant;
-                               const variantPrice =
-                                   resPrice.status === "fulfilled" &&
-                                       Array.isArray(resPrice.value.data) &&
-                                       resPrice.value.data[0]
-                                       ? Number(resPrice.value.data[0].price)
-                                       : variant?.price || null;
-   
-                               variantData = { ...variantInfo, price: variantPrice };
-                           } catch (error) {
-                               console.warn(
-                                   `⚠️ Không thể lấy thông tin biến thể ${variant.variantId}:`,
-                                   error.message
-                               );
-                           }
-                       }
-   
-                       return {
-                           ...base,
-                           quantity: cartItem.quantity,
-                           selected: false,
-                           variant: variantData,
-                       };
-                   })
-               );
-   
-               setProducts(productsData); */
+            // Giỏ trên server lưu theo SKU (product_detail_id); trả sẵn tên, phân loại, giá hiện hành.
+            const decoded = jwtDecode(token);
+            const { data: cart } = await axios.get(
+                `${process.env.REACT_APP_API_URL}/cart/${decoded.sub}`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            const items = (cart?.items ?? []).map((item) => ({
+                productId: item.productId,
+                productName: item.productName,
+                imageUrl: item.imageUrl,
+                variantId: item.productDetailId,
+                variantName: item.variantName,
+                quantity: item.quantity,
+                price: item.price,
+                selected: false,
+            }));
+            setProducts(items);
+            setCartCount(items.length);
 
 
         } catch (err) {
@@ -146,11 +89,11 @@ export default function Cart() {
         }
 
         try {
-            /* await axios.put(
-                `${process.env.REACT_APP_API_URL}/cart/${decoded.sub}/items/${productId}`,
+            await axios.put(
+                `${process.env.REACT_APP_API_URL}/cart/${decoded.sub}/items/${variantId}`,
                 { quantity: newQty },
                 { headers: { Authorization: `Bearer ${token}` } }
-            ); */
+            );
 
             setProducts((prev) =>
                 prev.map((p) =>
@@ -195,10 +138,12 @@ export default function Cart() {
             let decoded = jwtDecode(token);
             const userId = decoded.sub;
 
-            /*  await axios.delete(
-                 `${process.env.REACT_APP_API_URL}/cart/${userId}/items/${productId}`,
-                 { headers: { Authorization: `Bearer ${token}` } }
-             ); */
+            await axios.delete(
+                `${process.env.REACT_APP_API_URL}/cart/${userId}/items/${variantId}`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setProducts((prev) => prev.filter((p) => p.variantId !== variantId));
+            setCartCount((count) => Math.max(0, count - 1));
 
             alert("Xóa sản phẩm thành công!");
 
@@ -240,7 +185,7 @@ export default function Cart() {
                             {products.length > 0 ? (
                                 products.map((prd) => (
                                     <tr
-                                        key={`${prd?.productId}-${prd?.selectedAttr ?? 'base'}`}
+                                        key={prd?.variantId ?? `${prd?.productId}-${prd?.selectedAttr ?? 'base'}`}
                                         className="border-bottom hover-row"
                                     >
 

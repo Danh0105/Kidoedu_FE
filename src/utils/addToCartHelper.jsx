@@ -21,6 +21,12 @@ export async function addToCartHelper({
         const variantName = variant?.variantName;
         const attributes = variant?.attributes || {};
 
+        // Giỏ hàng lưu theo SKU (product_detail_id): bắt buộc đã chọn phân loại.
+        if (!variantId) {
+            alert("Vui lòng chọn phân loại sản phẩm trước khi thêm vào giỏ.");
+            return;
+        }
+
         const img =
             variant?.imageUrl ||
             product?.images?.find((i) => i.isPrimary)?.imageUrl;
@@ -36,17 +42,7 @@ export async function addToCartHelper({
 
             await axios.post(
                 `${process.env.REACT_APP_API_URL}/cart/${userId}/items`,
-                {
-                    productId,
-                    productName: product.productName,
-                    imageUrl: img,
-                    variantId,
-                    variantName,
-                    attributes,
-                    quantity,
-                    selectedAttr,
-                    price: displayPrice,
-                },
+                { productDetailId: variantId, quantity },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
@@ -87,9 +83,7 @@ export async function addToCartHelper({
 
         const idx = guest.findIndex(
             (i) =>
-                i.productId === newItem.productId &&
-                i.variantId === newItem.variantId &&
-                i.selectedAttr === newItem.selectedAttr
+                i.variantId === newItem.variantId
         );
 
         if (idx !== -1) guest[idx].quantity += quantity;
