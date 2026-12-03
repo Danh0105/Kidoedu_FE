@@ -62,7 +62,8 @@ export default function Checkout() {
   );
   const shippingFee = 0;
 
-  const discountAmount = calcDiscount(totalPrice, promotion);
+  // Giảm giá do BE tính trên các dòng khớp khuyến mãi (SKU / sản phẩm / danh mục / cả đơn).
+  const discountAmount = promotion?.discountAmount ?? calcDiscount(totalPrice, promotion);
   const finalTotal = totalPrice - discountAmount + shippingFee;
 
   const buildOrderPayload = (paymentMethod, shippingInfo) => {
@@ -311,6 +312,11 @@ export default function Checkout() {
       const res = await applyVoucherApi({
         code: voucherCode,
         orderTotal: totalPrice,
+        items: products.map((p) => ({
+          variantId: p?.variant?.variantId ?? p?.variantId,
+          quantity: p.quantity,
+          pricePerUnit: Number(p.pricing ?? p.price ?? p.variant?.price ?? p.data?.price),
+        })),
       });
 
       setPromotion(res.data); // 🔥 QUAN TRỌNG
@@ -570,7 +576,7 @@ export default function Checkout() {
               onChange={(val) => setVoucherCode(val.toUpperCase())}
               onApply={applyVoucher}
             />
-            {promotion?.isVoucher && (
+            {promotion?.code && (
               <span className="badge bg-success ms-2">Đã áp dụng</span>
             )}
 
