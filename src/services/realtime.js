@@ -3,13 +3,13 @@ import { getCustomerToken } from '../hooks/useCustomerSession';
 
 /**
  * Kết nối service realtime-services (Socket.IO). URL: REACT_APP_REALTIME_URL, mặc định origin của REACT_APP_API_URL
- * (localhost → http://localhost:3031). Sự kiện: order.created, order.status_changed, order.paid.
+ * (localhost → http://localhost:3041). Sự kiện: order.created, order.status_changed, order.paid.
  */
 const realtimeUrl = () => {
     if (process.env.REACT_APP_REALTIME_URL) return process.env.REACT_APP_REALTIME_URL;
     try {
         const api = new URL(process.env.REACT_APP_API_URL);
-        return ['localhost', '127.0.0.1'].includes(api.hostname) ? `${api.protocol}//${api.hostname}:3031` : api.origin;
+        return ['localhost', '127.0.0.1'].includes(api.hostname) ? `${api.protocol}//${api.hostname}:3041` : api.origin;
     } catch {
         return window.location.origin;
     }
