@@ -246,7 +246,11 @@ export default function ProductDetail() {
                     {product && (
                         <div className="ks-detail-meta">
                             <span>Mã SP: {product.variants?.[0]?.sku || product.productId}</span>
-                            {product.origin && <span>Xuất xứ: {product.origin}</span>}
+                            {product.tags?.length > 0 && (
+                                <span className="ks-detail-tags">
+                                    {product.tags.map((t) => <span key={t.id ?? t.name} className="ks-label ks-label-tag">{t.name}</span>)}
+                                </span>
+                            )}
                             <button type="button" onClick={copyLink}><Link2 size={14} aria-hidden="true" /> {copied ? "Đã sao chép" : "Chia sẻ"}</button>
                         </div>
                     )}

@@ -14,6 +14,7 @@ function ShopProductCard({ product, frame }) {
                 <div className="ks-card-labels">
                     {p.isNew && <span className="ks-label ks-label-new">Mới</span>}
                     {p.isFeatured && <span className="ks-label ks-label-hot">Nổi bật</span>}
+                    {(p.tags ?? []).slice(0, 2).map((t) => <span key={t} className="ks-label ks-label-tag">{t}</span>)}
                 </div>
                 <div className="ks-card-image">
                     {src ? (

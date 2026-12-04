@@ -168,10 +168,13 @@
 .ks-card:hover { box-shadow: 0 6px 20px rgba(16,40,68,.12); border-color: transparent; }
 .ks-card-link { display: flex; flex-direction: column; height: 100%; padding: 12px; color: var(--ks-ink); }
 .ks-card-link:hover { color: var(--ks-ink); }
-.ks-card-labels { display: flex; gap: 4px; min-height: 20px; margin-bottom: 6px; }
+.ks-card-labels { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; margin-bottom: 6px; }
 .ks-label { font-size: .68rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; line-height: 1.4; }
 .ks-label-new { background: #e8f5ee; color: #137a4b; }
 .ks-label-hot { background: #fff1e0; color: #b4580a; }
+.ks-label-tag { background: #fdecef; color: #c0263f; }
+.ks-detail-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ks-detail-tags .ks-label { font-size: .78rem; }
 .ks-card-image { position: relative; aspect-ratio: 1; display: grid; place-items: center; margin-bottom: 10px; }
 .ks-card-image > img:first-child { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .25s; }
 .ks-card:hover .ks-card-image > img:first-child { transform: translateY(-4px); }

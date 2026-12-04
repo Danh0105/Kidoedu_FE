@@ -87,6 +87,7 @@ export function normalizeProduct(p) {
         options: variants.map((v) => v.variantName).filter(Boolean),
         isNew: (status & 1) !== 0,
         isFeatured: (status & 2) !== 0,
+        tags: (Array.isArray(p.tags) ? p.tags : []).map((t) => t?.name ?? t).filter(Boolean),
         promoName: p.promotionApplicabilities?.[0]?.promotion?.name ?? null,
         categoryName: p.category?.categoryName ?? p.categoryName ?? null,
     };
