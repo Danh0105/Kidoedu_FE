@@ -10,7 +10,8 @@ git pull origin main
 
 if [ ! -d node_modules ] || [ "$OLD_LOCK" != "$(lock_hash)" ]; then
   echo "👉 package-lock thay đổi, cài dependencies..."
-  npm ci --legacy-peer-deps   # ci: cài đúng theo lock, không sửa package-lock.json
+  # Cài bằng pnpm (store dùng chung, tiết kiệm dung lượng); package-lock.json vẫn là nguồn chuẩn
+  pnpm import && pnpm install --frozen-lockfile --config.node-linker=hoisted --allow-build=esbuild --allow-build=canvas --allow-build=sharp --allow-build=bcrypt --allow-build=msgpackr-extract --allow-build=@swc/core --allow-build=@prisma/engines --allow-build=prisma --allow-build=argon2 --config.strict-dep-builds=false
   git checkout -- yarn.lock 2>/dev/null || true   # npm tự sửa yarn.lock, trả lại để lần pull sau không bị conflict
 else
   echo "👉 Dependencies không đổi, bỏ qua npm install."
