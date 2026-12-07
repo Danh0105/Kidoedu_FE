@@ -65,7 +65,7 @@ export default function InventoryModal({ warehouseId: initialWarehouse, kind, wa
         try {
             await inventoryApi.create(kind, {
                 warehouseId: Number(warehouseId),
-                ...(!issue && supplierId ? { supplierId: Number(supplierId) } : {}),
+                ...(!issue && supplierId ? { supplierId } : {}),
                 ...(note.trim() ? { note: note.trim() } : {}),
                 items: lines.map((line) => ({
                     variantId: Number(line.variantId), quantity: Number(line.quantity),
