@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { Link } from "react-router-dom";
 import { Gift } from "lucide-react";
-import { fmtVND, imgUrl, normalizeProduct, productHref, saveViewedProduct } from "./shopUtils";
+import { fmtVND, imgUrl, normalizeProduct, productHref } from "./shopUtils";
 
 function ShopProductCard({ product, frame }) {
     const p = product?.raw ? product : normalizeProduct(product);
@@ -11,7 +11,7 @@ function ShopProductCard({ product, frame }) {
 
     return (
         <article className="ks-card">
-            <Link to={productHref(p)} className="ks-card-link" onClick={() => saveViewedProduct(p)}>
+            <Link to={productHref(p)} className="ks-card-link">
                 <div className="ks-card-labels">
                     {p.isNew && <span className="ks-label ks-label-new">Mới</span>}
                     {p.isFeatured && <span className="ks-label ks-label-hot">Nổi bật</span>}

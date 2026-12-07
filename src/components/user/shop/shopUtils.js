@@ -46,7 +46,7 @@ export function variantStock(variant) {
 
 /**
  * Chuẩn hoá các dạng sản phẩm BE trả về
- * (/products, /products/home-data, /search/products, viewed_products) về một dạng dùng cho thẻ.
+ * (/products, /products/home-data, /search/products) về một dạng dùng cho thẻ.
  */
 export function normalizeProduct(p) {
     if (!p) return null;
@@ -94,33 +94,6 @@ export function normalizeProduct(p) {
 }
 
 export const productHref = (p) => `/productdetail/${p.slug || p.id}`;
-
-/* ---------------------- Sản phẩm đã xem ---------------------- */
-const VIEWED_KEY = "viewed_products";
-
-export function getViewedProducts() {
-    try {
-        const viewed = JSON.parse(localStorage.getItem(VIEWED_KEY));
-        return Array.isArray(viewed) ? viewed.filter((x) => x?.productId != null) : [];
-    } catch {
-        return [];
-    }
-}
-
-export function saveViewedProduct(p) {
-    if (!p?.id) return;
-    const entry = {
-        productId: p.id,
-        slug: p.slug,
-        productName: p.name,
-        imageUrl: p.image,
-        finalPrice: p.price,
-        basePrice: p.basePrice ?? p.price,
-        status: p.raw?.status,
-    };
-    const list = [entry, ...getViewedProducts().filter((x) => x.productId !== p.id)].slice(0, 12);
-    try { localStorage.setItem(VIEWED_KEY, JSON.stringify(list)); } catch { }
-}
 
 /* ------------------------- Danh mục ------------------------- */
 export function normalizeCategories(value) {

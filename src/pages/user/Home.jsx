@@ -5,8 +5,9 @@ import hero from "../../assets/user/home-stem-hero.jpg";
 import BannerMarquee from "../../components/user/shop/BannerMarquee";
 import ProductRail from "../../components/user/shop/ProductRail";
 import ShopProductCard, { ShopProductSkeleton } from "../../components/user/shop/ShopProductCard";
-import { getViewedProducts, HOTLINE, HOTLINE_TEL } from "../../components/user/shop/shopUtils";
+import { HOTLINE, HOTLINE_TEL } from "../../components/user/shop/shopUtils";
 import { useSEO } from "../../hooks/useSEO";
+import useViewedProducts from "../../hooks/useViewedProducts";
 import { fetchBannersApi, fetchBannersSlideApi } from "../../services/Banner";
 import { fetchHomeProductsApi } from "../../services/Product";
 import { getHomeDataUltraFast } from "../../services/promotion";
@@ -58,7 +59,7 @@ export default function Home() {
     const [banners, setBanners] = useState([]);
     const [slides, setSlides] = useState([]);
     const [tab, setTab] = useState("featured");
-    const [viewed] = useState(getViewedProducts);
+    const viewed = useViewedProducts();
 
     useSEO({
         title: "KIDO EDU | Giải pháp công nghệ – giáo dục – chuyển đổi số",

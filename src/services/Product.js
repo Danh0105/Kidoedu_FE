@@ -1,11 +1,31 @@
 import axios from "axios";
-import adminApi from "../utils/axiosClient";
+import authenticatedApi from "../utils/axiosClient";
+import { getCustomerToken } from "../hooks/useCustomerSession";
 
 const apiBase = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
 export const api = axios.create({
     baseURL: apiBase,
     timeout: 15000,
 });
+
+export async function recordProductView(productId, token = getCustomerToken()) {
+    if (!token) return;
+    await authenticatedApi.post("/viewed-products", { productId }, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+}
+
+export async function fetchViewedProducts(limit = 12, signal) {
+    const token = getCustomerToken();
+    if (!token) return [];
+
+    const { data } = await authenticatedApi.get("/viewed-products/me", {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { limit },
+        signal,
+    });
+    return Array.isArray(data) ? data : [];
+}
 
 export async function fetchAllProductsApi(params = {}, signal) {
     const {
@@ -38,7 +58,7 @@ export async function fetchAllProductsApi(params = {}, signal) {
     return res.data;
 }
 export async function fetchAllProductsApiForAdmin(params = {}, signal) {
-    const res = await adminApi.get("/products/admin", {
+    const res = await authenticatedApi.get("/products/admin", {
         params,
         signal,
     });
@@ -46,7 +66,7 @@ export async function fetchAllProductsApiForAdmin(params = {}, signal) {
     return res.data;
 }
 export async function fetchAllProductsApiForAdminInventerProduct(params = {}, signal) {
-    const res = await adminApi.get("/products/admin-inventory-products", {
+    const res = await authenticatedApi.get("/products/admin-inventory-products", {
         params,
         signal,
     });

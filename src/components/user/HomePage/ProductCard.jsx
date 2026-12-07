@@ -1,4 +1,4 @@
-import React, { memo, useMemo, useCallback } from "react";
+import React, { memo, useMemo } from "react";
 import { pickRibbonsFromStatus } from "../../../utils/pickRibbonsFromStatus";
 
 const API = process.env.REACT_APP_API_URL;
@@ -9,22 +9,6 @@ const priceFormatter = new Intl.NumberFormat("vi-VN", {
 });
 
 const fmtVND = (n) => priceFormatter.format(n || 0);
-
-let viewedCache = null;
-
-function getViewedProducts() {
-    if (viewedCache) return viewedCache;
-
-    try {
-        const raw = localStorage.getItem("viewed_products");
-        const parsed = raw ? JSON.parse(raw) : [];
-        viewedCache = Array.isArray(parsed) ? parsed : [];
-    } catch {
-        viewedCache = [];
-    }
-
-    return viewedCache;
-}
 
 function ProductCard({ p, banners }) {
 
@@ -51,38 +35,6 @@ function ProductCard({ p, banners }) {
         if (!basePrice || basePrice <= price) return 0;
         return Math.round(((basePrice - price) / basePrice) * 100);
     }, [price, basePrice]);
-
-    /* ===== VIEWED PRODUCT ===== */
-
-    const saveViewedProduct = useCallback(() => {
-        const maxItems = 8;
-
-        const viewed = getViewedProducts();
-
-        const filtered = viewed.filter(
-            (x) => x.productId !== p.productId
-        );
-
-        filtered.unshift({
-            productId: p.productId,
-            slug: p.slug,
-            productName: p.productName,
-            imageUrl: p.imageUrl,
-            price: p.price,
-            finalPrice: p.finalPrice,
-            basePrice: p.basePrice,
-            status: p.status,
-        });
-
-        if (filtered.length > maxItems) filtered.length = maxItems;
-
-        viewedCache = filtered;
-
-        try {
-            localStorage.setItem("viewed_products", JSON.stringify(filtered));
-        } catch { }
-
-    }, [p]);
 
     /* ===== RENDER ===== */
 
@@ -124,7 +76,6 @@ function ProductCard({ p, banners }) {
                         href={`/productdetail/${p.slug || p.productId}`}
                         className="product-image-wrapper"
                         aria-label={p.productName}
-                        onClick={saveViewedProduct}
                     >
 
                         {imageUrl && <img

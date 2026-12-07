@@ -6,8 +6,10 @@ import { ProductSpecs } from "../../components/user/ProductSpecs";
 import ProductReviewSummary from "../../components/user/ProductReviewSummary";
 import BuyBox from "../../components/user/shop/BuyBox";
 import ProductRail from "../../components/user/shop/ProductRail";
-import { imgUrl, normalizeProduct, saveViewedProduct } from "../../components/user/shop/shopUtils";
+import { imgUrl } from "../../components/user/shop/shopUtils";
 import { useCategories } from "../../hooks/useCategories";
+import { getCustomerToken } from "../../hooks/useCustomerSession";
+import { recordProductView } from "../../services/Product";
 
 const PLACEHOLDER = "/placeholder-800x800.png";
 
@@ -171,7 +173,10 @@ export default function ProductDetail() {
             setImageIndex(0);
             setSpecs(prod.variants?.[0]?.specs ?? []);
             setStatus("ready");
-            saveViewedProduct(normalizeProduct(prod));
+            void Promise.resolve().then(() => {
+                const token = getCustomerToken();
+                if (token) return recordProductView(prod.productId, token);
+            }).catch(() => {});
         }).catch(() => {
             if (!active) return;
             setProduct(null);

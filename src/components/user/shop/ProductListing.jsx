@@ -3,9 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Filter, X } from "lucide-react";
 import ShopProductCard, { ShopProductSkeleton } from "./ShopProductCard";
 import ProductRail from "./ProductRail";
-import { categoryIcon, getViewedProducts } from "./shopUtils";
+import { categoryIcon } from "./shopUtils";
 import { fetchAllProductsApi } from "../../../services/Product";
 import { useCategories } from "../../../hooks/useCategories";
+import useViewedProducts from "../../../hooks/useViewedProducts";
 
 const PAGE_SIZE = 20;
 
@@ -46,7 +47,7 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
-    const [viewed] = useState(getViewedProducts);
+    const viewed = useViewedProducts();
 
     const filterKey = [cat, q, min, max, sort, featured, discount].join("|");
 

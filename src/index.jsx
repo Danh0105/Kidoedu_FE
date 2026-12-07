@@ -6,6 +6,9 @@ import { ModalProvider } from './hooks/ModalContext';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
+// Clear product history left by older versions of the storefront.
+try { localStorage.removeItem('viewed_products'); } catch { }
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <BrowserRouter>
