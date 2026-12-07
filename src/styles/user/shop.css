@@ -176,9 +176,21 @@
 .ks-detail-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .ks-detail-tags .ks-label { font-size: .78rem; }
 .ks-card-image { position: relative; aspect-ratio: 1; display: grid; place-items: center; margin-bottom: 10px; }
-.ks-card-image > img:first-child { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .25s; }
-.ks-card:hover .ks-card-image > img:first-child { transform: translateY(-4px); }
-.ks-card-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.ks-card-photo { max-width: 100%; max-height: 100%; object-fit: contain; transition: transform .25s; }
+.ks-card:hover .ks-card-photo { transform: translateY(-4px); }
+.ks-card-image--framed {
+    --ks-frame-inset-top: 8%;
+    --ks-frame-inset-x: 8%;
+    --ks-frame-inset-bottom: 16%;
+}
+.ks-card-image--framed > .ks-card-photo {
+    position: absolute;
+    top: var(--ks-frame-inset-top);
+    left: var(--ks-frame-inset-x);
+    width: calc(100% - 2 * var(--ks-frame-inset-x));
+    height: calc(100% - var(--ks-frame-inset-top) - var(--ks-frame-inset-bottom));
+}
+.ks-card-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1; pointer-events: none; }
 .ks-card-noimg { color: #b3bdc9; font-weight: 800; letter-spacing: .1em; }
 .ks-card-name { font-size: .9rem; font-weight: 500; line-height: 1.4; margin: 0 0 6px; min-height: 2.8em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ks-card-link:hover .ks-card-name { color: var(--ks-brand-2); }
