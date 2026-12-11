@@ -2,7 +2,7 @@ import React from "react";
 import ModalInfo from "./ModalInfo";
 import { openPhoneAuth } from "./PhoneAuthModal";
 
-export default function CheckoutAddress({ shipping, showModal, onOpen, onClose, onSelect }) {
+export default function CheckoutAddress({ shipping, showModal, onOpen, onClose, onSelect, shippingOnly = false }) {
   const { customer, shippingInfo, addressBook, selectAddress } = shipping;
   const address = shippingInfo?.address;
 
@@ -33,7 +33,7 @@ export default function CheckoutAddress({ shipping, showModal, onOpen, onClose, 
                 {address.full_name} - {!addressBook && "(+84) "}{address.phone_number}
               </div>
               <div>{[address.street, address.ward, address.district, address.city].join(", ")}</div>
-              {shippingInfo.companyName && (
+              {!shippingOnly && shippingInfo.companyName && (
                 <div className="mt-2 small">
                   <strong>Tên công ty:</strong> {shippingInfo.companyName} |{" "}
                   <strong>Email:</strong> {shippingInfo.businessEmail} |{" "}
@@ -53,7 +53,7 @@ export default function CheckoutAddress({ shipping, showModal, onOpen, onClose, 
         </div>
       )}
       {showModal && (
-        <ModalInfo key={addressBook?.token ?? "guest"}
+        <ModalInfo key={addressBook?.token ?? "guest"} shippingOnly={shippingOnly}
           addressBook={addressBook} selectedId={shippingInfo?.customerAddressId} onClose={onClose}
           onUpdate={(value) => {
             const selected = selectAddress(value);

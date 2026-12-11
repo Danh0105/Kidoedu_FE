@@ -3,6 +3,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { CartContext } from "../../hooks/CartContext";
 import CheckoutAddress from "../../components/user/CheckoutAddress";
+import CheckoutInvoice, { useCheckoutInvoice } from "../../components/user/CheckoutPage/CheckoutInvoice";
 import useCheckoutShipping from "../../hooks/useCheckoutShipping";
 import { customerAuthorization, customerApiError } from "../../services/customerAddresses";
 import ModalPayment from "../../components/user/ModalPayment";
@@ -32,6 +33,7 @@ export default function Checkout() {
   const [products, setProducts] = useState([]);
   const shipping = useCheckoutShipping(selectedProducts);
   const { customer, addressBook, shippingInfo } = shipping;
+  const invoice = useCheckoutInvoice(customer?.token);
   const [showModalPayment, setShowModalPayment] = useState(false);
   const [method, setMethod] = useState("cod");
   const [voucherCode, setVoucherCode] = useState("");
@@ -67,7 +69,7 @@ export default function Checkout() {
   const discountAmount = promotion?.discountAmount ?? calcDiscount(totalPrice, promotion);
   const finalTotal = totalPrice - discountAmount + shippingFee;
 
-  const buildOrderPayload = (paymentMethod, shippingInfo) => {
+  const buildOrderPayload = (paymentMethod, shippingInfo, invoicePayload) => {
     if (!shippingInfo) {
       throw new Error("Thiếu thông tin giao hàng");
     }
@@ -76,7 +78,6 @@ export default function Checkout() {
       throw new Error("Thiếu email người dùng");
     }
 
-
     const items = products.map((p) => ({
       variantId: p?.variant?.variantId ?? p?.variantId,
       productId: p?.productId ?? p?.data?.productId,
@@ -84,61 +85,47 @@ export default function Checkout() {
       pricePerUnit: Number(p.pricing ?? p.price ?? p.variant?.price ?? p.data?.price),
     }));
 
-    const isBusiness = shippingInfo.customerType === "business";
-
-    const payload = {
+    return {
       email: shippingInfo.email,
-      customerType: shippingInfo.customerType,
-
-      ...(isBusiness && {
-        companyName: shippingInfo.companyName,
-        taxId: shippingInfo.taxId,
-        businessEmail: shippingInfo.businessEmail,
-        username: shippingInfo.address.full_name,
-      }),
-
-      ...(!isBusiness && {
-        username: shippingInfo?.username || shippingInfo?.address?.full_name || "Khách hàng",
-      }),
-
+      customerType: "individual",
+      username: shippingInfo.username || shippingInfo.address?.full_name || "Khách hàng",
       address: shippingInfo.address,
       ...(customer && { customerAddressId: shippingInfo.customerAddressId }),
       items,
       paymentMethod,
       promotionId: promotion?.id ?? undefined,
-    };
-
-    return {
-      payload,
-      url: shippingInfo.API,
+      ...(invoicePayload && { invoice: invoicePayload }),
     };
   };
 
-  const createOrder = (paymentMethod, address) => {
-    const { url, payload } = buildOrderPayload(paymentMethod, address);
-    return axios.post(url, payload, customer ? customerAuthorization(customer.token) : undefined);
+  const createOrder = (paymentMethod, address, invoicePayload) => {
+    const payload = buildOrderPayload(paymentMethod, address, invoicePayload);
+    return axios.post(
+      `${process.env.REACT_APP_API_URL}/orders`,
+      payload,
+      customer ? customerAuthorization(customer.token) : undefined
+    );
+  };
+
+  const showOrderError = (error, fallback) => {
+    alert(customer || error.response?.status === 400 ? customerApiError(error, fallback) : fallback);
   };
 
   // 🧾 Xử lý đặt hàng COD
-  const handleSubmit = async (address) => {
-    if (address.companyName && !address.companyName.trim()) {
-      alert("Tên công ty không hợp lệ");
-      return;
-    }
+  const handleSubmit = async (address, invoicePayload) => {
     try {
-      const res = await createOrder("cod", address);
-      navigate("/invoice", { state: { order: res.data } });
+      const res = await createOrder("cod", address, invoicePayload);
+      navigate("/invoice", { state: { order: res.data, shippingAddress: address.address } });
     } catch (err) {
       console.error("Lỗi tạo đơn COD:", err.response?.data || err);
-      alert(customer ? customerApiError(err, "Không thể tạo đơn hàng. Vui lòng thử lại!") :
-        "Không thể tạo đơn hàng. Vui lòng thử lại!");
+      showOrderError(err, "Không thể tạo đơn hàng. Vui lòng thử lại!");
     }
   };
 
   // 💳 Thanh toán MoMo
-  const handleMomoPayment = async (address) => {
+  const handleMomoPayment = async (address, invoicePayload) => {
     try {
-      const orderRes = await createOrder("momo", address);
+      const orderRes = await createOrder("momo", address, invoicePayload);
       const order = orderRes.data.order ?? orderRes.data;
 
       const momoRes = await axios.post(
@@ -156,14 +143,14 @@ export default function Checkout() {
       }
     } catch (err) {
       console.error("MoMo error:", err);
-      alert(customer ? customerApiError(err, "Lỗi thanh toán MoMo") : "Lỗi thanh toán MoMo");
+      showOrderError(err, "Lỗi thanh toán MoMo");
     }
   };
 
   // 💳 Thanh toán VNPay
-  const handleVnpayPayment = async (address) => {
+  const handleVnpayPayment = async (address, invoicePayload) => {
     try {
-      const orderRes = await createOrder("vnpay", address);
+      const orderRes = await createOrder("vnpay", address, invoicePayload);
       const order = orderRes.data.order ?? orderRes.data;
 
       const vnpayRes = await axios.post(
@@ -184,14 +171,14 @@ export default function Checkout() {
       }
     } catch (err) {
       console.error("VNPay error:", err);
-      alert(customer ? customerApiError(err, "Lỗi thanh toán VNPay") : "Lỗi thanh toán VNPay");
+      showOrderError(err, "Lỗi thanh toán VNPay");
     }
   };
 
   // 💳 Thanh toán VietQR
-  const handleBankPayment = async (address) => {
+  const handleBankPayment = async (address, invoicePayload) => {
     try {
-      const orderRes = await createOrder("vietqr", address);
+      const orderRes = await createOrder("vietqr", address, invoicePayload);
       const order = orderRes.data.order ?? orderRes.data;
 
       const qrRes = await axios.post(
@@ -216,7 +203,7 @@ export default function Checkout() {
 
     } catch (err) {
       console.error("VietQR error:", err);
-      alert(customer ? customerApiError(err, "Không thể tạo mã QR ngân hàng") : "Không thể tạo mã QR ngân hàng");
+      showOrderError(err, "Không thể tạo mã QR ngân hàng");
     }
   };
   const startCheckingPayment = (orderId) => {
@@ -296,19 +283,28 @@ export default function Checkout() {
   const noPaymentMethod = paymentLoaded && paymentOptions.length === 0;
 
   const placeOrder = (address) => {
-    if (method === "momo") return handleMomoPayment(address);
-    if (method === "vnpay") return handleVnpayPayment(address);
-    if (method === "bank") return handleBankPayment(address);
-    return handleSubmit(address);
-  };
+    let invoicePayload;
+    try {
+      invoicePayload = invoice.buildPayload();
+    } catch (error) {
+      invoice.setError(error.message);
+      return;
+    }
 
-  const handlePlaceOrder = () => {
-    if (addressBook?.loading || addressBook?.error) return;
-    if (!shippingInfo) {
+    if (!address) {
       setPendingOrder(true);
       setShowAddressModal(true);
       return;
     }
+
+    if (method === "momo") return handleMomoPayment(address, invoicePayload);
+    if (method === "vnpay") return handleVnpayPayment(address, invoicePayload);
+    if (method === "bank") return handleBankPayment(address, invoicePayload);
+    return handleSubmit(address, invoicePayload);
+  };
+
+  const handlePlaceOrder = () => {
+    if (addressBook?.loading || addressBook?.error || noPaymentMethod || invoice.loading) return;
     return placeOrder(shippingInfo);
   };
 
@@ -361,7 +357,7 @@ export default function Checkout() {
 
   return (
     <div className="checkout-page">
-      <CheckoutAddress shipping={shipping} showModal={showAddressModal}
+      <CheckoutAddress shipping={shipping} showModal={showAddressModal} shippingOnly
         onOpen={() => setShowAddressModal(true)}
         onClose={() => {
           setPendingOrder(false);
@@ -549,6 +545,8 @@ export default function Checkout() {
       )}
 
 
+      <CheckoutInvoice invoice={invoice} />
+
       {/* ========== Tổng kết + Thanh toán ========== */}
       <div className="container bg-white rounded-3 shadow-sm my-3 p-3">
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -629,7 +627,7 @@ export default function Checkout() {
           <button
             className="btn btn-danger px-4 w-sm-auto"
             onClick={handlePlaceOrder}
-            disabled={addressBook?.loading || !!addressBook?.error || noPaymentMethod}
+            disabled={addressBook?.loading || !!addressBook?.error || noPaymentMethod || invoice.loading}
           >
             Đặt hàng
           </button>

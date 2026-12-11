@@ -5,20 +5,30 @@ import html2canvas from "html2canvas";
 
 export default function Invoice() {
   const location = useLocation();
-  const { order } = location.state || {};
+  const { order, shippingAddress } = location.state || {};
+  const details = order?.order ?? order;
+  const items = order?.items ?? details?.items ?? [];
+  const address = details?.shippingAddress ?? order?.shippingAddress ?? shippingAddress;
+  const recipientName = details?.recipientName || address?.fullName || address?.full_name;
+  const recipientPhone = details?.recipientPhone || address?.phoneNumber || address?.phone_number;
+  const fullAddress = details?.fullAddress || (typeof address === "string"
+    ? address
+    : address?.fullAddress || [address?.street, address?.ward, address?.district, address?.city]
+      .filter(Boolean).join(", "));
+  const orderId = details?.orderId ?? details?.id ?? details?.order_id;
+  const orderDate = details?.createdAt ?? details?.created_at;
+  const invoiceFields = [
+    ["Tên đơn vị hoặc cá nhân", details?.invoiceName],
+    ["Mã số thuế hoặc CCCD", details?.invoiceTaxCode],
+    ["Địa chỉ xuất hóa đơn", details?.invoiceAddress],
+    ["Email nhận hóa đơn", details?.invoiceEmail],
+    ["Người mua hàng", details?.invoiceBuyerName],
+  ].filter(([, value]) => value);
   const invoiceRef = useRef(null);
-  console.log("order:", order);
 
-  const subtotal = Number(order?.order?.subtotal ?? order?.subtotal ?? 0);
-  const discountAmount = Number(
-    order?.order?.discountAmount ?? order?.discountAmount ?? 0
-  );
-  const totalAmount = Number(
-    order?.order?.totalAmount ?? order?.totalAmount ?? 0
-  );
-
-
-  const shippingFee = 0; // nếu sau này có phí ship thì sửa ở đây
+  const subtotal = Number(details?.subtotal ?? order?.subtotal ?? 0);
+  const discountAmount = Number(details?.discountAmount ?? order?.discountAmount ?? 0);
+  const totalAmount = Number(details?.totalAmount ?? order?.totalAmount ?? 0);
 
   const handleDownloadPDF = () => {
     const input = invoiceRef.current;
@@ -48,7 +58,7 @@ export default function Invoice() {
         heightLeft -= pageHeight;
       }
 
-      pdf.save(`invoice-${order?.order_id || "noid"}.pdf`);
+      pdf.save(`invoice-${orderId ?? "noid"}.pdf`);
     });
   };
 
@@ -80,15 +90,24 @@ export default function Invoice() {
           {/* Order Info (dùng order nếu có, không có vẫn hiển thị được) */}
           <div className="mb-4">
             <h5 className="fw-bold">Thông tin đơn hàng</h5>
-            <p><strong>Mã đơn hàng:</strong> HD{order?.order?.orderId || order?.orderId || "—"}</p>
-            <p><strong>Khách hàng:</strong> {order?.user?.username || "Khách vãng lai"}</p>
+            <p><strong>Mã đơn hàng:</strong> HD{orderId ?? "—"}</p>
+            <p><strong>Người nhận:</strong> {recipientName || details?.user?.username || order?.user?.username || "Khách vãng lai"}</p>
+            {recipientPhone && <p><strong>Số điện thoại:</strong> {recipientPhone}</p>}
+            {fullAddress && <p className="text-break"><strong>Địa chỉ nhận hàng:</strong> {fullAddress}</p>}
             <p>
               <strong>Ngày:</strong>{" "}
-              {order?.created_at
-                ? new Date(order.created_at).toLocaleDateString()
-                : new Date().toLocaleDateString()}
+              {new Date(orderDate ?? Date.now()).toLocaleDateString("vi-VN")}
             </p>
           </div>
+
+          {invoiceFields.length > 0 && (
+            <section className="mb-4 text-break">
+              <h5 className="fw-bold">Thông tin xuất hóa đơn VAT</h5>
+              {invoiceFields.map(([label, value]) => (
+                <p key={label} className="mb-2"><strong>{label}:</strong> {value}</p>
+              ))}
+            </section>
+          )}
 
           {/* Items Table */}
           {order ? (
@@ -105,7 +124,7 @@ export default function Invoice() {
                     </tr>
                   </thead>
                   <tbody>
-                    {order.items.map((item, index) => {
+                    {items.map((item, index) => {
                       const price = Number(item.pricePerUnit);
                       const qty = Number(item.quantity);
                       const total = price * qty;
@@ -117,9 +136,9 @@ export default function Invoice() {
                             <div className="d-flex flex-column justify-content-between flex-grow-1">
                               <div
                                 className="fw-semibold"
-                                title={item.variant?.product.productName}
+                                title={item.variant?.product?.productName}
                               >
-                                {item.variant?.product.productName || "Sản phẩm"}
+                                {item.variant?.product?.productName || "Sản phẩm"}
                               </div>
                               {item.variant && (
                                 <div className="text-muted small mt-1">
@@ -147,12 +166,6 @@ export default function Invoice() {
 
               {/* Total (tính từ items, không dùng order) */}
               <div className="text-end mb-3">
-                {/*   <p>
-                  <strong>Tạm tính:</strong> {subtotal.toLocaleString()} ₫
-                </p> */}
-                {/*  <p>
-                  <strong>Phí vận chuyển:</strong> {shippingFee.toLocaleString()} ₫
-                </p> */}
                 <div className="text-end mb-3">
                   <p>
                     <strong>Tạm tính:</strong>{" "}

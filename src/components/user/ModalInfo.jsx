@@ -14,17 +14,17 @@ const generateFakeEmail = () =>
   `guest_${Date.now()}@noemail.local`;
 
 /* ================== COMPONENT ================== */
-export default function ModalInfo({ addressBook, selectedId, onUpdate, onClose }) {
+export default function ModalInfo({ addressBook, selectedId, onUpdate, onClose, shippingOnly }) {
   return addressBook ? (
     <AddressDialog title="Chọn địa chỉ nhận hàng" onClose={onClose}>
       <CustomerAddressBook book={addressBook} selectedId={selectedId} onSelect={onUpdate} />
     </AddressDialog>
   ) : (
-    <GuestModalInfo onUpdate={onUpdate} onClose={onClose} />
+    <GuestModalInfo onUpdate={onUpdate} onClose={onClose} shippingOnly={shippingOnly} />
   );
 }
 
-function GuestModalInfo({ onUpdate, onClose }) {
+function GuestModalInfo({ onUpdate, onClose, shippingOnly }) {
   /* ================== STATE ================== */
   const [citys, setCitys] = useState([]);
   const [districts, setDistricts] = useState([]);
@@ -264,10 +264,10 @@ function GuestModalInfo({ onUpdate, onClose }) {
   // sửa địa chỉ
   const handleEdit = (item) => {
     setEditingId(item.id);
-    setActiveTab(item.companyName ? "business" : "personal");
+    setActiveTab(!shippingOnly && item.companyName ? "business" : "personal");
 
     setForm({
-      full_name_personal: item.fullName || "",
+      full_name_personal: item.fullName || item.address?.full_name || "",
       full_name_business: item.address?.full_name || "",
       phone_number_personal: item.address?.phone_number || "",
       phone_number_buiness: item.address?.phone_number || "",
@@ -395,7 +395,7 @@ function GuestModalInfo({ onUpdate, onClose }) {
                       </div>
                     </div>
                     <hr />
-                    <nav>
+                    {!shippingOnly && <nav>
                       <div className="nav nav-tabs justify-content-center" id="nav-tab" role="tablist">
                         <button
                           className={`nav-link ${activeTab === "personal" ? "active" : ""}`}
@@ -424,15 +424,15 @@ function GuestModalInfo({ onUpdate, onClose }) {
                           Người dùng doanh nghiệp
                         </button>
                       </div>
-                    </nav>
+                    </nav>}
 
                     <div className="tab-content" id="nav-tabContent">
                       {/* person */}
                       <div
                         className={`tab-pane fade ${activeTab === "personal" ? "show active" : ""}`}
                         id="nav-home"
-                        role="tabpanel"
-                        aria-labelledby="nav-home-tab"
+                        role={shippingOnly ? undefined : "tabpanel"}
+                        aria-labelledby={shippingOnly ? undefined : "nav-home-tab"}
                       >
                         <div className="d-flex justify-content-center align-items-center gap-3 mb-3 mt-3">
                           <div className="d-flex flex-column gap-3 w-50">
@@ -480,7 +480,7 @@ function GuestModalInfo({ onUpdate, onClose }) {
                         </div>
                       </div>
                       {/* company */}
-                      <div
+                      {!shippingOnly && <div
                         className={`tab-pane fade ${activeTab === "business" ? "show active" : ""}`}
                         id="nav-profile"
                         role="tabpanel"
@@ -537,7 +537,7 @@ function GuestModalInfo({ onUpdate, onClose }) {
 
                           />
                         </div>
-                      </div>
+                      </div>}
                     </div>
                     <div className="modal-footer d-flex justify-content-between">
                       {/* Nút xóa form */}
@@ -578,7 +578,7 @@ function GuestModalInfo({ onUpdate, onClose }) {
                         {s.address?.city}
                       </div>
 
-                      {s.companyName && (
+                      {!shippingOnly && s.companyName && (
                         <div className="mt-2 small text-start">
                           <strong>Tên công ty:</strong> {s.companyName} |{" "}
                           <strong>Email:</strong> {s.businessEmail} |{" "}
