@@ -1,11 +1,16 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import UserAppRoutes from "./routes/UserAppRoutes";
 import AdminAppRoutes from "./routes/AdminAppRoutes";
 import { CartProvider } from "./hooks/CartContext";
 import LoadPage from "./hooks/LoadPage";
+import ChristmasTheme from "./components/christmas/ChristmasTheme";
 
 function App() {
+  const location = useLocation();
+
   return (
+    <>
+      <ChristmasTheme variant={/^\/admin(?:\/|$)/i.test(location.pathname) ? "light" : "full"} />
     <LoadPage>
       <CartProvider>
         <Routes>
@@ -17,6 +22,7 @@ function App() {
         </Routes>
       </CartProvider>
     </LoadPage>
+    </>
   );
 }
 
