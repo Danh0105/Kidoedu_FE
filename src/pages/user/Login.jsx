@@ -28,7 +28,7 @@ export default function Login() {
             }
 
             const path =
-                decoded.role.name === "ADMIN" || decoded.role.name === "STAFF"
+                decoded.role.name === "ADMIN"
                     ? "/admin/dashboard"
                     : "/";
 
@@ -61,7 +61,7 @@ export default function Login() {
             const decoded = getAuthInfo();
             console.log("   decoded", decoded);
             const path =
-                decoded.role.name === "ADMIN" || decoded.role.name === "STAFF"
+                decoded.role.name === "ADMIN"
                     ? "/admin/dashboard"
                     : "/";
 

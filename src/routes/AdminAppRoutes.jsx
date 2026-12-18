@@ -25,7 +25,7 @@ export default function AppRoutes() {
         <Routes>
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="/dashboard" element={
-                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']}>
+                <PrivateRoute allowedRoles={['ADMIN']}>
                     <AdminLayout title="Tổng quan" />
                 </PrivateRoute>
             }>
@@ -36,7 +36,7 @@ export default function AppRoutes() {
             </Route>
             <Route path="/orders" element={
                 <PrivateRoute
-                    allowedRoles={['ADMIN', 'STAFF']}
+                    allowedRoles={['ADMIN']}
                     requiredPermissions={["order.read"]}
                 >
                     <AdminLayout title="Đơn hàng" />
@@ -65,21 +65,21 @@ export default function AppRoutes() {
                 <Route index element={<SystemSettings />} />
             </Route>
             <Route path="/ware-house" element={
-                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']} requiredPermissions={["inventory.read"]}>
+                <PrivateRoute allowedRoles={['ADMIN']} requiredPermissions={["inventory.read"]}>
                     <AdminLayout title="Kho hàng" />
                 </PrivateRoute>
             }>
                 <Route index element={<WareHouse />} />
             </Route>
             <Route path="/inventory" element={
-                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']} requiredPermissions={["inventory.read"]}>
+                <PrivateRoute allowedRoles={['ADMIN']} requiredPermissions={["inventory.read"]}>
                     <AdminLayout title="Tồn kho" />
                 </PrivateRoute>
             }>
                 <Route index element={<InventoryManager />} />
             </Route>
             <Route path="/inventory-receipts" element={
-                <PrivateRoute allowedRoles={['ADMIN', 'STAFF']} requiredPermissions={["inventory.read"]}>
+                <PrivateRoute allowedRoles={['ADMIN']} requiredPermissions={["inventory.read"]}>
                     <AdminLayout title="Phiếu nhập xuất kho" />
                 </PrivateRoute>
             }>
