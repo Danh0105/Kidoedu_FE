@@ -48,9 +48,9 @@ export default function ShippingPolicyPage() {
                             <div className="card-body p-4">
 
                                 <header className="d-flex align-items-center mb-3 gap-3">
-                                    <div className="rounded-circle bg-primary d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="white" className="bi bi-truck" viewBox="0 0 16 16">
-                                            <path d="M0 3a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v4h2.5a.5.5 0 0 1 .5.5V9h.5a.5.5 0 0 1 0 1h-1a1 1 0 0 1-1 1H12a1 1 0 0 1-1-1H5a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3z" />
+                                    <div className="rounded-circle flex-shrink-0 bg-primary d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="white" className="bi bi-truck" viewBox="0 0 16 16" aria-hidden="true">
+                                            <path d="M0 3.5A1.5 1.5 0 0 1 1.5 2h9A1.5 1.5 0 0 1 12 3.5V5h1.02a1.5 1.5 0 0 1 1.17.563l1.481 1.85a1.5 1.5 0 0 1 .329.938V10.5a1.5 1.5 0 0 1-1.5 1.5H14a2 2 0 1 1-4 0H5a2 2 0 1 1-3.998-.085A1.5 1.5 0 0 1 0 10.5zm1.294 7.456A2 2 0 0 1 4.732 11h5.536a2 2 0 0 1 .732-.732V3.5a.5.5 0 0 0-.5-.5h-9a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .294.456M12 10a2 2 0 0 1 1.732 1h.768a.5.5 0 0 0 .5-.5V8.35a.5.5 0 0 0-.11-.312l-1.48-1.85A.5.5 0 0 0 13.02 6H12zm-9 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2m9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2" />
                                         </svg>
                                     </div>
                                     <div>

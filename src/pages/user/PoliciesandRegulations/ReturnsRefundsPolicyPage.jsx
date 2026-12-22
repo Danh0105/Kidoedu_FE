@@ -83,7 +83,7 @@ export default function ReturnRefundPolicyPage() {
                             <div className="card-body p-4">
 
                                 <header className="d-flex align-items-center mb-3 gap-3">
-                                    <div className="rounded-circle bg-danger d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
+                                    <div className="rounded-circle flex-shrink-0 bg-danger d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
                                         {/* receipt refund icon */}
                                         <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                             <path d="M4 3h14a1 1 0 0 1 1 1v15l-3-2-3 2-3-2-3 2-3-2V4a1 1 0 0 1 1-1z"></path>

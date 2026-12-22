@@ -41,9 +41,9 @@ export default function PaymentPolicyPage() {
                             <div className="card-body p-4">
 
                                 <header className="d-flex align-items-center mb-3 gap-3">
-                                    <div className="rounded-circle bg-success d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="white" className="bi bi-wallet2" viewBox="0 0 16 16">
-                                            <path d="M12 1a1 1 0 0 1 1 1v1h1.5A1.5 1 0 0 1 16 4.5v7A1.5 1.5 0 0 1 14.5 13H1.5A1.5 1.5 0 0 1 0 11.5v-8A1.5 1.5 0 0 1 1.5 2H12zM3 4h8v7H3V4z" />
+                                    <div className="rounded-circle flex-shrink-0 bg-success d-flex align-items-center justify-content-center" style={{ width: 64, height: 64 }}>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="white" className="bi bi-wallet2" viewBox="0 0 16 16" aria-hidden="true">
+                                            <path d="M12.136.326A1.5 1.5 0 0 1 14 1.78V3h.5A1.5 1.5 0 0 1 16 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5v-9a1.5 1.5 0 0 1 1.432-1.499zM5.562 3H13V1.78a.5.5 0 0 0-.621-.484zM1.5 4a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z" />
                                         </svg>
                                     </div>
                                     <div>
