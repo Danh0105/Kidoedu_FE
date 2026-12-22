@@ -235,7 +235,7 @@ export default function Footer({ home = false }) {
                                     </ul>
                                 </div> */}
                                 <div
-                                    className="col-8 col-md-4 text-center"
+                                    className="col-12 col-md-4 text-center"
                                     style={{ fontSize: "0.9rem", color: "#ccc" }}
                                 >
                                     <p className="mb-1 fw-semibold text-white">
