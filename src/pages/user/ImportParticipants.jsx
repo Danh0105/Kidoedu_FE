@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Upload } from "lucide-react";
+import EventPage from "../../components/user/LuckyWheel/EventPage";
 
 export default function ImportParticipants() {
     const [file, setFile] = useState(null);
@@ -6,7 +8,8 @@ export default function ImportParticipants() {
     const [result, setResult] = useState(null);
     const [error, setError] = useState("");
 
-    const handleUpload = async () => {
+    const handleUpload = async (event) => {
+        event.preventDefault();
         if (!file) {
             setError("Vui lòng chọn file Excel");
             return;
@@ -43,34 +46,18 @@ export default function ImportParticipants() {
     };
 
     return (
-        <div className="container mt-4">
-            <h4>Import khách mời từ Excel</h4>
-
-            <input
-                type="file"
-                accept=".xlsx,.xls"
-                className="form-control mt-3"
-                onChange={(e) => setFile(e.target.files[0])}
-            />
-
-            <button
-                className="btn btn-primary mt-3"
-                onClick={handleUpload}
-                disabled={loading}
-            >
-                {loading ? "Đang import..." : "Upload"}
-            </button>
-
-            {error && (
-                <div className="alert alert-danger mt-3">{error}</div>
-            )}
-
-            {result && (
-                <div className="alert alert-success mt-3">
-                    <p><b>Import thành công:</b> {result.imported}</p>
-                    <p><b>Còn lại:</b> {result.remaining?.length}</p>
-                </div>
-            )}
-        </div>
+        <EventPage title="Nhập danh sách khách" description="Tải tệp Excel có các cột fullName và email để cấp mã check-in hàng loạt.">
+            <form className="event-card event-form" onSubmit={handleUpload}>
+                <label className="event-label">
+                    Tệp Excel <span>Định dạng .xlsx hoặc .xls</span>
+                    <input type="file" accept=".xlsx,.xls" onChange={e => setFile(e.target.files[0])} />
+                </label>
+                <button className="event-button" disabled={loading || !file}>
+                    <Upload size={18} aria-hidden="true" /> {loading ? "Đang nhập…" : "Nhập danh sách"}
+                </button>
+                {error && <p className="event-feedback" role="alert">{error}</p>}
+                {result && <p className="event-feedback-success" role="status">Đã nhập danh sách khách.</p>}
+            </form>
+        </EventPage>
     );
 }

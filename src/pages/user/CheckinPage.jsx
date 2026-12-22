@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Camera, CircleCheck, RotateCcw } from "lucide-react";
+import EventPage from "../../components/user/LuckyWheel/EventPage";
 
 export default function CheckinPage() {
     const [status, setStatus] = useState("loading");
@@ -11,15 +13,12 @@ export default function CheckinPage() {
 
     const videoRef = useRef(null);
     const canvasRef = useRef(null);
-    const streamRef = useRef(null);
+    const code = new URLSearchParams(window.location.search).get("code");
 
     /* =========================
        1. CHECK-IN BẰNG QR
     ========================== */
     useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        const code = params.get("code");
-
         if (!code) {
             setStatus("error");
             setMessage("QR không hợp lệ");
@@ -35,27 +34,48 @@ export default function CheckinPage() {
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.message);
                 setParticipant(data);
-                setStatus("success");
+                setStatus("photo");
             })
             .catch((err) => {
                 setStatus("error");
                 setMessage(err.message);
             });
-    }, []);
+    }, [code]);
 
     /* =========================
        2. MỞ CAMERA
     ========================== */
     useEffect(() => {
-        if (status !== "success") return;
+        if (status !== "photo") return;
 
-        startCamera();
+        let stream;
+        let cancelled = false;
+        const openCamera = async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" },
+                    audio: false,
+                });
+                if (cancelled) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+                videoRef.current.srcObject = stream;
+            } catch {
+                if (!cancelled) setMessage("Không thể mở camera. Hãy cấp quyền camera rồi tải lại trang.");
+            }
+        };
 
+        openCamera();
         return () => {
-            streamRef.current?.getTracks().forEach(t => t.stop());
+            cancelled = true;
+            stream?.getTracks().forEach(track => track.stop());
         };
     }, [status]);
 
+    useEffect(() => {
+        if (preview) return () => URL.revokeObjectURL(preview);
+    }, [preview]);
 
     /* =========================
        3. CHỤP ẢNH (CHỈ PREVIEW)
@@ -92,24 +112,23 @@ export default function CheckinPage() {
         }, "image/jpeg", 0.9);
     };
 
-    const retake = async () => {
+    const retake = () => {
         setPreview(null);
         setImageBlob(null);
-        setCameraReady(false);
-
-        await startCamera(); // 🔥 BẬT LẠI CAMERA
     };
 
     /* =========================
        4. UPLOAD SAU KHI XÁC NHẬN
     ========================== */
     const uploadImage = async () => {
-        if (!imageBlob) return;
+        if (!imageBlob || uploading) return;
 
         setUploading(true);
+        setMessage("");
         try {
             const form = new FormData();
             form.append("file", imageBlob, "checkin.jpg");
+            form.append("qrCode", code);
 
             const res = await fetch(
                 `${process.env.REACT_APP_API_URL}/participants/checkin/avatar/${participant.id}`,
@@ -122,137 +141,65 @@ export default function CheckinPage() {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message);
 
-            setParticipant((p) => ({
-                ...p,
-                avatar: data.avatar,
-            }));
-
-            // clear preview
+            if (!data.isCheckedIn) throw new Error("Chưa ghi nhận check-in");
+            setStatus("success");
             setPreview(null);
             setImageBlob(null);
-        } catch {
-            alert("Upload ảnh thất bại");
+        } catch (err) {
+            setMessage(err.message || "Không thể lưu ảnh. Vui lòng thử lại.");
         } finally {
             setUploading(false);
         }
     };
 
-    /* =========================
-       UI
-    ========================== */
-    if (status === "loading") {
-        return <h3 style={{ textAlign: "center" }}>⏳ Đang check-in...</h3>;
-    }
-
-    if (status === "error") {
-        return (
-            <div style={{ textAlign: "center", marginTop: 50 }}>
-                <h3 style={{ color: "red" }}>❌ Check-in thất bại</h3>
-                <p>{message}</p>
-            </div>
-        );
-    }
-    const startCamera = async () => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: "environment", // camera trước
-                },
-                audio: false,
-            });
-
-            streamRef.current = stream;
-            videoRef.current.srcObject = stream;
-        } catch (err) {
-            alert("Không thể mở camera");
-        }
-    };
-
+    const title = {
+        loading: "Đang kiểm tra mã QR",
+        error: "Không thể check-in",
+        photo: "Xác nhận check-in",
+        success: "Check-in thành công",
+    }[status];
 
     return (
-        <div style={{ textAlign: "center", marginTop: 30 }}>
-            <h3 style={{ color: "green" }}>✅ Check-in thành công</h3>
-
-            <p>
-                Xin chào <b>{participant.fullName}</b>
-            </p>
-
-            {/* CAMERA */}
-            {!preview && (
-                <>
-                    <video
-                        ref={videoRef}
-                        autoPlay
-                        playsInline
-                        onLoadedMetadata={() => setCameraReady(true)}
-                        style={{
-                            width: 280,
-                            borderRadius: 10,
-                            border: "2px solid #ccc",
-                        }}
-                    />
-
-
-                    <canvas ref={canvasRef} hidden />
-                    <br />
-                    <button
-                        onClick={capture}
-                        disabled={!cameraReady}
-                        style={{ marginTop: 10, padding: "10px 20px" }}
-                    >
-                        📸 Chụp ảnh
-                    </button>
-
-                </>
-            )}
-
-            {/* PREVIEW */}
-            {preview && (
-                <div style={{
-                    position: "fixed",
-                    inset: 0,
-                    background: "rgba(0,0,0,0.9)",
-                    zIndex: 9999,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                }}
-                >
-                    <img
-                        src={preview}
-                        width={200}
-                        style={{
-                            width: "90vw",
-                            maxHeight: "75vh",
-                            objectFit: "contain",
-                            borderRadius: 16,
-                        }}
-                    />
-
-                    <div style={{ marginTop: 10 }}>
-                        <button
-                            onClick={uploadImage}
-                            disabled={uploading}
-                            style={{
-                                marginRight: 10,
-                                padding: "8px 16px",
-                            }}
-                        >
-                            {uploading ? "⏳ Đang upload..." : "✅ Xác nhận"}
-                        </button>
-                        <button
-                            onClick={retake}
-                            style={{ padding: "8px 16px" }}
-                        >
-                            🔄 Chụp lại
-                        </button>
-
-                    </div>
-                </div>
-            )}
-
-
-        </div>
+        <EventPage title={title} guest>
+            <section className="event-card" aria-busy={status === "loading" || uploading}>
+                {status === "loading" && <p role="status">Vui lòng đợi trong giây lát.</p>}
+                {message && <p className="event-feedback" role="alert">{message}</p>}
+                {participant && <h2>{participant.fullName}</h2>}
+                {status === "success" && (
+                    <p className="event-feedback-success" role="status">
+                        <CircleCheck size={20} aria-hidden="true" /> Ảnh đã được lưu và lượt check-in đã được ghi nhận.
+                    </p>
+                )}
+                {status === "photo" && (
+                    <>
+                        <p className="event-caption">Chụp và xác nhận ảnh để hoàn tất check-in.</p>
+                        <div hidden={Boolean(preview)}>
+                            <video ref={videoRef} autoPlay playsInline muted
+                                onLoadedMetadata={() => setCameraReady(true)} className="event-camera" />
+                            <canvas ref={canvasRef} hidden />
+                            <div className="event-actions event-camera-actions">
+                                <button type="button" className="event-button" onClick={capture} disabled={!cameraReady}>
+                                    <Camera size={18} aria-hidden="true" /> Chụp ảnh
+                                </button>
+                            </div>
+                        </div>
+                        {preview && (
+                            <>
+                                <img className="event-camera" src={preview} alt="Ảnh check-in vừa chụp" />
+                                <div className="event-actions event-camera-actions">
+                                    <button type="button" className="event-button" onClick={uploadImage} disabled={uploading}>
+                                        <CircleCheck size={18} aria-hidden="true" />
+                                        {uploading ? "Đang lưu ảnh…" : "Xác nhận check-in"}
+                                    </button>
+                                    <button type="button" className="event-button event-button-secondary" onClick={retake} disabled={uploading}>
+                                        <RotateCcw size={18} aria-hidden="true" /> Chụp lại
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </>
+                )}
+            </section>
+        </EventPage>
     );
 }

@@ -18,48 +18,26 @@ export default function ParticipantQrCard({ participant }) {
             const data = await res.json();
             if (!res.ok) throw new Error(data.message);
 
-            setStatus("Đã gửi");
+            setStatus("Đã đưa thư vào hàng đợi.");
         } catch (err) {
-            setStatus("Lỗi");
+            setStatus("Không thể gửi thư mời.");
         } finally {
             setLoading(false);
         }
     };
 
-    const qrValue = `https://www.kidoedu.edu.vn/checkin?code=${participant.qrCode}`;
+    const qrValue = `https://www.kidoedu.edu.vn/checkin?code=${encodeURIComponent(participant.qrCode)}`;
 
     return (
-        <div
-            style={{
-                width: 260,
-                border: "1px solid #ddd",
-                borderRadius: 12,
-                padding: 16,
-                textAlign: "center",
-            }}
-        >
-            <QRCodeCanvas value={qrValue} size={180} />
-            <h5 style={{ marginTop: 12 }}>{participant.fullName}</h5>
-
-            <button
-                className="btn btn-sm btn-primary mt-2"
-                onClick={sendEmail}
-                disabled={loading}
-            >
-                {loading ? "Đang gửi..." : "Gửi email"}
-            </button>
-
-            {status && (
-                <div
-                    style={{
-                        marginTop: 8,
-                        fontSize: 13,
-                        color: status === "Đã gửi" ? "green" : "red",
-                    }}
-                >
-                    {status}
-                </div>
+        <article className="event-card event-preview">
+            <h2>{participant.fullName}</h2>
+            <QRCodeCanvas title={`Mã QR của ${participant.fullName}`} value={qrValue} size={176} marginSize={4} />
+            {participant.email && (
+                <button className="event-button event-button-secondary" onClick={sendEmail} disabled={loading}>
+                    {loading ? "Đang xử lý…" : "Gửi thư mời"}
+                </button>
             )}
-        </div>
+            {status && <p role="status" className="event-caption">{status}</p>}
+        </article>
     );
 }

@@ -1,27 +1,25 @@
-import "./WinnerModal.css";
-import frameWinner from '../../../assets/user/winnerbg.png';
+import { useEffect, useRef } from "react";
+import { Trophy } from "lucide-react";
+
 export default function WinnerModal({ winner, onClose }) {
+    const dialogRef = useRef(null);
+
+    useEffect(() => {
+        if (winner) dialogRef.current.showModal();
+    }, [winner]);
+
     if (!winner) return null;
 
     return (
-        <div className="winner-backdrop">
-            <div className="winner-modal">
-
-                <div className="frame-wrapper">
-                    <img src={process.env.REACT_APP_API_URL + winner.avatar} className="winner-avatar-img" />
-                    <img src={frameWinner} className="frame-img" />
-
-                    <div className="winner-content">
-                        <div className="winner-icon">🎉</div>
-                        <div className="winner-title">Người trúng thưởng</div>
-                        <div className="winner-name">{winner.fullName}</div>
-                        <div className="winner-type">{winner.position}</div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-
-
+        <dialog ref={dialogRef} className="event-result-dialog" aria-labelledby="event-winner-name" onClose={onClose}>
+            <span className="event-stage-icon"><Trophy size={28} aria-hidden="true" /></span>
+            <p>Người trúng thưởng</p>
+            <img className="event-stage-avatar" src={`${process.env.REACT_APP_API_URL}${winner.avatar}`} alt="" />
+            <h2 id="event-winner-name">{winner.fullName}</h2>
+            {winner.position && <p>{winner.position}</p>}
+            <form method="dialog">
+                <button className="event-button">Đóng kết quả</button>
+            </form>
+        </dialog>
     );
 }

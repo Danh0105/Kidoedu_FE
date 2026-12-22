@@ -1,232 +1,122 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Trophy } from "lucide-react";
 import LuckyWheel from "./LuckyWheel";
-import "./LuckyWheel.css";
 import WinnerModal from "./WinnerModal";
-import Asset from "../../../assets/user/Asset.png"
-import mp3luckywheel from '../../../assets/user/luckywheel.mp3'
-import mp3winner from '../../../assets/user/winner.mp3'
-const PAGE_SIZE = 160;
-const SPIN_DURATION = 10000;
-const ROLL_SIZE = 150;
+import spinSound from "../../../assets/user/luckywheel.mp3";
+import winnerSound from "../../../assets/user/winner.mp3";
+import "./EventPage.css";
 
+const spinDuration = 10000;
+const winnerIndex = 75;
 
 export default function LuckyWheelStage() {
-    const [showWinnerModal, setShowWinnerModal] = useState(false);
-    const [winner, setWinner] = useState();
+    const [winner, setWinner] = useState(null);
     const [rolling, setRolling] = useState(false);
+    const [items, setItems] = useState([]);
+    const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
     const trackRef = useRef(null);
-    const audioRef = useRef(null);
-    const [rollItems, setRollItems] = useState([]);
+    const lifecycle = useRef(null);
 
-    const winnerAudioRef = useRef(null);
     useEffect(() => {
-        const spinAudio = new Audio(mp3luckywheel);
+        const controller = new AbortController();
+        const spinAudio = new Audio(spinSound);
         spinAudio.loop = true;
-        spinAudio.volume = 1;
-        audioRef.current = spinAudio;
-
-        const winAudio = new Audio(mp3winner);
-        winAudio.loop = false;
-        winAudio.volume = 0.8;
-        winnerAudioRef.current = winAudio;
-
+        const winnerAudio = new Audio(winnerSound);
+        const resources = { controller, spinAudio, winnerAudio };
+        lifecycle.current = resources;
         return () => {
+            controller.abort();
+            cancelAnimationFrame(resources.frame);
+            clearTimeout(resources.timer);
             spinAudio.pause();
-            spinAudio.currentTime = 0;
-            winAudio.pause();
-            winAudio.currentTime = 0;
+            winnerAudio.pause();
         };
     }, []);
 
-
-    const generateRollWithWinner = (list, winner, size = ROLL_SIZE) => {
-        const result = [];
-
-        for (let i = 0; i < size; i++) {
-            result.push(list[Math.floor(Math.random() * list.length)]);
-        }
-
-        const targetIndex = Math.floor(size / 2);
-        result[targetIndex] = winner;
-
-        return { result, targetIndex };
-    };
-
-
-    useEffect(() => {
-        loadParticipants().then(list => {
-            setRollItems(generateRollList(list));
-        });
-    }, []);
-
-    const generateRollList = (list, size = ROLL_SIZE) => {
-        const result = [];
-        for (let i = 0; i < size; i++) {
-            result.push(list[Math.floor(Math.random() * list.length)]);
-        }
-        return result;
-    };
-
-    const loadParticipants = async () => {
-        const res = await fetch(`${process.env.REACT_APP_API_URL}/participants`);
-        const data = await res.json();
-
-        const valid = data.filter(
-            p => p.isCheckedIn && !p.isWinner
-        );
-
-        return valid;
-    };
-
-    useEffect(() => {
-        loadParticipants();
-        startCoinRainContinuous(80);
-    }, []);
-
-
-
     const spin = async () => {
         if (rolling) return;
-
-        if (winnerAudioRef.current) {
-            winnerAudioRef.current.pause();
-            winnerAudioRef.current.currentTime = 0;
-        }
-
-        if (audioRef.current && audioRef.current.paused) {
-            audioRef.current.play().catch(() => { });
-        }
-
+        const resources = lifecycle.current;
+        const signal = resources.controller.signal;
         setRolling(true);
-        setWinner(null);
+        setMessage("");
+        setError("");
+        resources.winnerAudio.pause();
+        resources.winnerAudio.currentTime = 0;
 
-        const latestParticipants = await loadParticipants();
+        try {
+            const response = await fetch(`${process.env.REACT_APP_API_URL}/participants`, { signal });
+            if (!response.ok) throw new Error("Không thể tải danh sách khách.");
+            const eligible = (await response.json()).filter(p => p.isCheckedIn && p.avatar && !p.isWinner);
+            if (!eligible.length) {
+                setMessage("Chưa có khách đủ điều kiện quay.");
+                setRolling(false);
+                return;
+            }
 
-        if (!latestParticipants.length) {
-            setRolling(false);
-            return;
+            const pick = () => eligible[Math.floor(Math.random() * eligible.length)];
+            const selected = pick();
+            const reel = Array.from({ length: 150 }, pick);
+            reel[winnerIndex] = selected;
+            setItems(reel);
+            const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : spinDuration;
+            const finish = async () => {
+                resources.spinAudio.pause();
+                resources.spinAudio.currentTime = 0;
+                try {
+                    const saved = await fetch(`${process.env.REACT_APP_API_URL}/participants/${selected.id}/winner`, {
+                        method: "PATCH",
+                        signal,
+                    });
+                    if (!saved.ok) throw new Error("Không thể lưu kết quả. Vui lòng thử lại.");
+                    resources.winnerAudio.play().catch(() => {});
+                    setWinner(selected);
+                } catch (err) {
+                    if (!signal.aborted) setError(err.message);
+                } finally {
+                    if (!signal.aborted) setRolling(false);
+                }
+            };
+
+            resources.frame = requestAnimationFrame(() => {
+                const track = trackRef.current;
+                const target = track?.children[winnerIndex];
+                if (!target) {
+                    setError("Không thể hiển thị vòng quay. Vui lòng thử lại.");
+                    setRolling(false);
+                    return;
+                }
+                const offset = target.offsetLeft + target.offsetWidth / 2 - track.parentElement.clientWidth / 2;
+                track.style.transition = "none";
+                track.style.transform = "translateX(0)";
+                void track.offsetHeight;
+                track.style.transition = `transform ${duration}ms cubic-bezier(.08,.6,0,1)`;
+                track.style.transform = `translateX(-${offset}px)`;
+                if (duration) resources.spinAudio.play().catch(() => {});
+                resources.timer = setTimeout(finish, duration);
+            });
+        } catch (err) {
+            if (!signal.aborted) {
+                setError(err.message);
+                setRolling(false);
+            }
         }
-
-        const winnerToUse =
-            latestParticipants[
-            Math.floor(Math.random() * latestParticipants.length)
-            ];
-
-        const { result, targetIndex } =
-            generateRollWithWinner(latestParticipants, winnerToUse);
-
-        setRollItems(result);
-
-        requestAnimationFrame(() => {
-            const track = trackRef.current;
-            if (!track) {
-                setRolling(false);
-                return;
-            }
-
-            const container = track.parentElement;
-            const items = track.children;
-            const targetItem = items[targetIndex];
-
-            if (!targetItem) {
-                setRolling(false);
-                return;
-            }
-
-            const containerCenter = container.offsetWidth / 2;
-            const itemCenter =
-                targetItem.offsetLeft + targetItem.offsetWidth / 2;
-
-            const offset = itemCenter - containerCenter;
-
-            track.style.transition = "none";
-            track.style.transform = "translateX(0)";
-            void track.offsetHeight;
-
-            track.style.transition =
-                `transform ${SPIN_DURATION}ms cubic-bezier(.08,.6,0,1)`;
-            track.style.transform = `translateX(-${offset}px)`;
-
-            setTimeout(async () => {
-                audioRef.current?.pause();
-                audioRef.current.currentTime = 0;
-
-                winnerAudioRef.current?.play().catch(() => { });
-                await markWinner(winnerToUse.id);
-                setWinner(winnerToUse);
-                setShowWinnerModal(true);
-                setRolling(false);
-            }, SPIN_DURATION);
-        });
-    };
-
-    const markWinner = async (winnerId) => {
-        await fetch(
-            `${process.env.REACT_APP_API_URL}/participants/${winnerId}/winner`,
-            {
-                method: "PATCH",
-            }
-        );
     };
 
     return (
-        <div className="stage" onClick={spin}>
-            <div id="coin-container">
-                <div className="lucky-arrow">
-                    <img
-                        src={Asset}
-                        alt=""
-                        className="img-arrow"
-                    />
-                </div>
-                <div className="center">
-                    <LuckyWheel
-                        onAfterSpin={loadParticipants}
-                        trackRef={trackRef}
-                        rollItems={rollItems}
-                    />
-                </div>
-                <WinnerModal
-                    winner={showWinnerModal ? winner : null}
-                    onClose={() => setShowWinnerModal(false)}
-                />
-
+        <main className="event-stage">
+            <div className="event-stage-inner">
+                <span className="event-stage-icon"><Trophy size={30} aria-hidden="true" /></span>
+                <h1>Vòng quay may mắn</h1>
+                <p>Chọn ngẫu nhiên từ khách đã hoàn tất check-in và chưa trúng thưởng.</p>
+                <LuckyWheel trackRef={trackRef} rollItems={items} />
+                <button className="event-button" onClick={spin} disabled={rolling || Boolean(winner)}>
+                    {rolling ? "Đang quay…" : "Bắt đầu quay"}
+                </button>
+                {message && <p role="status">{message}</p>}
+                {error && <p className="event-feedback" role="alert">{error}</p>}
             </div>
-        </div>
-
-
+            <WinnerModal winner={winner} onClose={() => setWinner(null)} />
+        </main>
     );
 }
-function spawnCoin() {
-    const coin = document.createElement("div");
-    coin.className = "coin";
-
-    coin.style.left = Math.random() * window.innerWidth + "px";
-    coin.style.animationDuration = 2 + Math.random() * 2 + "s";
-
-    document.getElementById("coin-container").appendChild(coin);
-
-    setTimeout(() => coin.remove(), 4000);
-}
-let running = false;
-let lastTime = 0;
-
-function coinLoop(time) {
-    if (!running) return;
-
-    if (time - lastTime > 100) {
-        spawnCoin();
-        lastTime = time;
-    }
-
-    requestAnimationFrame(coinLoop);
-}
-
-function startCoinRainContinuous() {
-    if (running) return;
-    running = true;
-    requestAnimationFrame(coinLoop);
-}
-
-
-

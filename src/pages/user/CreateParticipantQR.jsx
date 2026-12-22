@@ -1,189 +1,92 @@
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
+import { Download, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
-import Logoct from "../../assets/user/Logo.png";
+import EventPage from "../../components/user/LuckyWheel/EventPage";
+import Logo from "../../assets/user/Logo.png";
+
 export default function CreateParticipantQR() {
     const [fullName, setFullName] = useState("");
-    const [email, setEmail] = useState("");
+    const [position, setPosition] = useState("");
     const [participant, setParticipant] = useState(null);
     const [loading, setLoading] = useState(false);
-    const [status, setStatus] = useState("");
-    const [position, setPosition] = useState("");
+    const [error, setError] = useState("");
     const qrRef = useRef(null);
 
-    const handleCreate = async () => {
-        if (!fullName.trim()) {
-            setStatus("Vui lòng nhập tên khách mời");
-            return;
-        }
-
+    const create = async (event) => {
+        event.preventDefault();
+        if (!fullName.trim() || loading) return;
         setLoading(true);
-        setStatus("");
-        console.log({ fullName, email, position });
+        setError("");
+        setParticipant(null);
+
         try {
-            const res = await fetch(
-                `${process.env.REACT_APP_API_URL}/participants`,
-
-                /* `http://localhost:3000/participants`, */
-                {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ fullName, email: email || undefined, position: position || undefined }),
-                }
-            );
-
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message);
-
+            const response = await fetch(`${process.env.REACT_APP_API_URL}/participants`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fullName: fullName.trim(), position: position.trim() }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || "Không thể tạo mã QR.");
             setParticipant(data);
         } catch (err) {
-            setStatus(err.message || "Lỗi tạo QR");
+            setError(err.message);
         } finally {
             setLoading(false);
         }
     };
 
-    const qrValue = participant
-        ? `https://www.kidoedu.edu.vn/checkin?code=${participant.qrCode}`
-        : "";
-
-    const downloadQR = async () => {
-        const qrCanvas = qrRef.current?.querySelector("canvas");
-        if (!qrCanvas || !participant) return;
-
-        const size = qrCanvas.width;
-
-        // Tạo canvas mới
-        const finalCanvas = document.createElement("canvas");
-        finalCanvas.width = size;
-        finalCanvas.height = size;
-
-        const ctx = finalCanvas.getContext("2d");
-
-        // Vẽ QR trước
-        ctx.drawImage(qrCanvas, 0, 0);
-
-        // Load logo
-        const logoImg = new Image();
-        logoImg.src = Logoct;
-        logoImg.crossOrigin = "anonymous";
-
-        logoImg.onload = () => {
-            const logoSize = size * 0.2; // 20%
-            const x = (size - logoSize) / 2;
-            const y = (size - logoSize) / 2;
-
-            // Nền trắng dưới logo
-            ctx.fillStyle = "#fff";
-            ctx.beginPath();
-            ctx.arc(size / 2, size / 2, logoSize / 2 + 8, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Vẽ logo
-            ctx.drawImage(logoImg, x, y, logoSize, logoSize);
-
-            // Download
-            const url = finalCanvas.toDataURL("image/png");
-            const a = document.createElement("a");
-
-            a.href = url;
-            a.download = `qr-${participant.fullName
-                .normalize("NFD")
-                .replace(/[\u0300-\u036f]/g, "")
-                .replace(/\s+/g, "_")
-                .toLowerCase()}.png`;
-
-            a.click();
-        };
+    const download = () => {
+        const canvas = qrRef.current;
+        if (!canvas) return;
+        const link = document.createElement("a");
+        link.href = canvas.toDataURL("image/png");
+        link.download = `qr-${participant.fullName.trim().replace(/[^\p{L}\p{N}]+/gu, "-")}.png`;
+        link.click();
     };
 
-
     return (
-        <div className="container d-flex justify-content-center align-items-center min-vh-100">
-            <div
-                style={{
-                    width: 500,
-                    border: "1px solid #ddd",
-                    borderRadius: 12,
-                    padding: 16,
-                    textAlign: "center",
-                }}
-            >
-                <h5>Tạo QR khách mời</h5>
-
-                <input
-                    className="form-control mt-2"
-                    placeholder="Họ và tên"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                />
-                <input
-                    className="form-control mt-2"
-                    placeholder="Chức vụ (không bắt buộc)"
-                    value={position}
-                    onChange={(e) => setPosition(e.target.value)}
-                />
-
-                <button
-                    className="btn btn-sm btn-success mt-3 w-100"
-                    onClick={handleCreate}
-                    disabled={loading}
-                >
-                    {loading ? "Đang tạo..." : "Tạo QR"}
-                </button>
-
-                {status && (
-                    <div style={{ marginTop: 8, fontSize: 13, color: "red" }}>
-                        {status}
-                    </div>
-                )}
-
-                {participant && (
-                    <>
-                        <div
-                            ref={qrRef}
-                            style={{
-                                position: "relative",
-                                width: 300,
-                                height: 300,
-                                margin: "16px auto",
-                            }}
-                        >
+        <EventPage title="Tạo mã QR khách mời" description="Cấp mã check-in riêng cho từng khách tham dự.">
+            <div className="event-columns">
+                <form className="event-card event-form" onSubmit={create}>
+                    <h2>Thông tin khách mời</h2>
+                    <label className="event-label">
+                        Họ và tên
+                        <input value={fullName} required maxLength={100} onChange={e => setFullName(e.target.value)} placeholder="Nguyễn Minh Anh" />
+                    </label>
+                    <label className="event-label">
+                        Chức vụ <span>Không bắt buộc</span>
+                        <input value={position} maxLength={200} onChange={e => setPosition(e.target.value)} placeholder="Ví dụ: Trưởng phòng" />
+                    </label>
+                    <button className="event-button" disabled={loading || !fullName.trim()}>
+                        <QrCode size={18} aria-hidden="true" /> {loading ? "Đang tạo…" : "Tạo mã QR"}
+                    </button>
+                    {error && <p className="event-feedback" role="alert">{error}</p>}
+                </form>
+                <section className="event-card event-preview" aria-label="Mã QR check-in" aria-live="polite">
+                    {participant ? (
+                        <>
+                            <h2>{participant.fullName}</h2>
                             <QRCodeCanvas
-                                value={qrValue}
-                                size={300}        // ✅ đồng bộ với container
+                                ref={qrRef}
+                                title={`Mã QR check-in của ${participant.fullName}`}
+                                value={`https://www.kidoedu.edu.vn/checkin?code=${encodeURIComponent(participant.qrCode)}`}
+                                size={240}
                                 level="H"
-                                includeMargin
+                                marginSize={4}
+                                imageSettings={{ src: Logo, width: 42, height: 42, excavate: true }}
                             />
-
-                            <img
-                                src={Logoct}
-                                alt="logo"
-                                style={{
-                                    position: "absolute",
-                                    top: "50%",
-                                    left: "50%",
-                                    transform: "translate(-50%, -50%)",
-                                    width: 60,
-                                    height: 60,
-                                    borderRadius: 50,
-                                    background: "#fff",
-                                    padding: 6,
-                                }}
-                            />
-                        </div>
-
-
-                        <h6>{participant.fullName}</h6>
-
-                        <button
-                            className="btn btn-sm btn-outline-primary mt-2 w-100"
-                            onClick={downloadQR}
-                        >
-                            ⬇️ Tải QR
-                        </button>
-                    </>
-                )}
+                            <button type="button" className="event-button event-button-secondary" onClick={download}>
+                                <Download size={18} aria-hidden="true" /> Tải mã QR
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="event-qr-placeholder"><QrCode size={62} aria-hidden="true" /></div>
+                            <p className="event-caption">Mã QR sẽ hiển thị tại đây sau khi tạo.</p>
+                        </>
+                    )}
+                </section>
             </div>
-        </div>
+        </EventPage>
     );
 }
