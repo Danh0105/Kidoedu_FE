@@ -129,7 +129,6 @@
 
 /* ===== Sticker Positions ===== */
 .sticker-right-u-h,
-.sticker-left-u-h,
 .sticker-left-a-h {
     position: fixed;
     display: flex;
@@ -144,13 +143,6 @@
 
 .sticker-right-u-h {
     right: 10px;
-    bottom: 50%;
-    width: 80px;
-    height: 80px;
-}
-
-.sticker-left-u-h {
-    left: 5px;
     bottom: 50%;
     width: 80px;
     height: 80px;
@@ -627,7 +619,7 @@
     }
 }
 @media (max-width: 1024px) {
-    .ks-mobile-support, .ks-mobile-sticker {
+    .ks-mobile-support {
         position: fixed;
         bottom: calc(14px + env(safe-area-inset-bottom, 0px));
         z-index: 1020;
@@ -642,7 +634,7 @@
         --ks-panel-height: calc(100dvh - 90px - var(--ks-lift) - env(safe-area-inset-bottom, 0px));
     }
 
-    .ks-support-fab, .ks-mobile-sticker button {
+    .ks-support-fab {
         display: grid;
         place-items: center;
         border: 0;
@@ -692,30 +684,6 @@
 
     .ks-support-menu :is(a, button):hover { background: var(--ks-bg); }
     .ks-support-menu svg { color: var(--ks-logo-blue); width: 20px; }
-
-    .ks-mobile-sticker {
-        left: calc(12px + env(safe-area-inset-left, 0px));
-        width: 72px;
-        z-index: 1019;
-    }
-
-    .ks-mobile-sticker img {
-        display: block;
-        width: 100%;
-        max-height: 88px;
-        object-fit: contain;
-    }
-
-    .ks-mobile-sticker button {
-        position: absolute;
-        top: -24px;
-        right: -6px;
-        width: 34px;
-        height: 34px;
-        font-size: 22px;
-        color: var(--ks-brand);
-        background: white;
-    }
 }
 
 /* Trên màn hình thấp, mở bên cạnh nút để còn chỗ khi nút được nâng lên. */

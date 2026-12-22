@@ -9,29 +9,13 @@ import { Link, useLocation } from "react-router-dom";
 import logo from "../../assets/user/Logo.png";
 import '../../components/user/css/Footer.css'
 import axios from "axios";
-import { imgUrl } from "../../components/user/shop/shopUtils";
 import MobileSupport from "../../components/user/MobileSupport";
 import ChatbotWidget from "../../components/user/ChatbotWidget";
-
-const stickerKey = "kido.mobileStickerDismissed";
-
-function stickerDismissed() {
-    try { return sessionStorage.getItem(stickerKey) === "1"; }
-    catch { return false; }
-}
 
 export default function Footer({ home = false }) {
     const compact = useMediaQuery("(max-width: 1024px)");
     const { pathname } = useLocation();
     const productDetail = /^\/productdetail(?:\/|$)/i.test(pathname);
-    const [dismissed, setDismissed] = useState(stickerDismissed);
-    const allowSticker = compact && !dismissed && !productDetail &&
-        !/^\/(cart|checkout|checkoutrental)(?:\/|$)/i.test(pathname);
-    const dismissSticker = () => {
-        setDismissed(true);
-        try { sessionStorage.setItem(stickerKey, "1"); }
-        catch { /* Vẫn ẩn khi trình duyệt chặn storage. */ }
-    };
     const [showScroll, setShowScroll] = useState(false);
 
     useEffect(() => {
@@ -48,7 +32,7 @@ export default function Footer({ home = false }) {
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
     const [banners, setBanners] = useState([]);
-    const needsBanners = compact ? allowSticker : !home;
+    const needsBanners = !compact && !home;
     const loadBanners = async () => {
         const res = await axios.get(`${process.env.REACT_APP_API_URL}/banners`);
         setBanners(res.data);
@@ -58,9 +42,6 @@ export default function Footer({ home = false }) {
         if (needsBanners) loadBanners().catch(() => {});
     }, [needsBanners]);
     const getBanner = (id) => banners.find(b => b.id === id);
-    const sticker = allowSticker && [6, 7, 8].map(getBanner)
-        .find(b => b?.imageUrl && b.isActive !== false);
-    const stickerImage = sticker && <img src={imgUrl(sticker.imageUrl)} alt={sticker.content || "Khuyến mãi KIDO EDU"} />;
     const BannerBox = ({ id, label, className }) => {
         const banner = getBanner(id);
         return (
@@ -413,18 +394,9 @@ export default function Footer({ home = false }) {
             </div>
 
             {!compact && !home && <>
-                <BannerBox id={6} label="D — Sticker Trái" className="sticker-left-u-h" />
                 <BannerBox id={7} label="F — Sticker Trái nhỏ" className="sticker-left-a-h" />
                 <BannerBox id={8} label="E — Sticker Phải" className="sticker-right-u-h" />
             </>}
-            {sticker && (
-                <div className="ks-mobile-sticker">
-                    {/^https?:\/\/|^\/(?!\/)/i.test(sticker.linkUrl)
-                        ? <a href={sticker.linkUrl} target="_blank" rel="noopener noreferrer">{stickerImage}</a>
-                        : stickerImage}
-                    <button type="button" aria-label="Đóng khuyến mãi" onClick={dismissSticker}>×</button>
-                </div>
-            )}
             {compact ? <MobileSupport key={pathname} productDetail={productDetail} /> : <ChatbotWidget />}
         </footer >
 
