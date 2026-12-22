@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, FileText, Headphones, ShieldCheck, Tag, Truck, Zap, RotateCcw } from "lucide-react";
+import { ChevronRight, Headphones, ShieldCheck, Tag, Truck, Zap, RotateCcw } from "lucide-react";
 import hero from "../../assets/user/home-stem-hero.jpg";
 import BannerMarquee from "../../components/user/shop/BannerMarquee";
 import ProductRail from "../../components/user/shop/ProductRail";
@@ -129,11 +129,6 @@ export default function Home() {
                         <Link to="/store?discount=1" className="ks-side-card ks-side-deal">
                             <Tag size={26} aria-hidden="true" />
                             <span><strong>Sản phẩm giảm giá</strong><small>Giá tốt mỗi ngày</small></span>
-                            <ChevronRight size={18} aria-hidden="true" />
-                        </Link>
-                        <Link to="/quotation" className="ks-side-card ks-side-quote">
-                            <FileText size={26} aria-hidden="true" />
-                            <span><strong>Báo giá cho trường học</strong><small>Nhận bảng giá thiết bị</small></span>
                             <ChevronRight size={18} aria-hidden="true" />
                         </Link>
                     </div>
