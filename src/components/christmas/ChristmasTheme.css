@@ -136,3 +136,7 @@
 @media print {
   .xmas-theme { display: none; }
 }
+
+@media (max-width: 1024px) {
+  .xmas-theme:not(.xmas-light) .xmas-overlay { display: none; }
+}

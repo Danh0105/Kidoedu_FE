@@ -1,6 +1,8 @@
 /* Floating button */
 .chatbot-button {
     position: fixed;
+    border: 0;
+    padding: 0;
     bottom: 228px;
     right: 22px;
     width: 60px;
@@ -157,4 +159,17 @@
         opacity: 1;
         transform: translateY(0);
     }
+}
+@media (max-width: 1024px) {
+    .ks-mobile-support .chatbot-window {
+        position: absolute;
+        right: 0;
+        bottom: calc(62px + var(--ks-lift));
+        width: min(360px, calc(100vw - 28px - env(safe-area-inset-right, 0px)));
+        height: min(480px, var(--ks-panel-height));
+        transition: opacity .2s ease;
+    }
+
+    .ks-mobile-support .chatbot-window.hide { display: none; }
+    .ks-mobile-support .chat-options { max-height: 50%; overflow-y: auto; }
 }

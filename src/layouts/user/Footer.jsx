@@ -1,40 +1,66 @@
 
+import useMediaQuery from "@mui/material/useMediaQuery";
 import Zalo from "../../assets/user/zalo.png";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFacebookMessenger } from '@fortawesome/free-brands-svg-icons';
 import { faArrowUp, faLocationDot, faPhone, faEnvelope, faGlobe } from '@fortawesome/free-solid-svg-icons';
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import logo from "../../assets/user/Logo.png";
 import '../../components/user/css/Footer.css'
 import axios from "axios";
+import { imgUrl } from "../../components/user/shop/shopUtils";
+import MobileSupport from "../../components/user/MobileSupport";
 import ChatbotWidget from "../../components/user/ChatbotWidget";
 
+const stickerKey = "kido.mobileStickerDismissed";
+
+function stickerDismissed() {
+    try { return sessionStorage.getItem(stickerKey) === "1"; }
+    catch { return false; }
+}
+
 export default function Footer({ home = false }) {
+    const compact = useMediaQuery("(max-width: 1024px)");
+    const { pathname } = useLocation();
+    const productDetail = /^\/productdetail(?:\/|$)/i.test(pathname);
+    const [dismissed, setDismissed] = useState(stickerDismissed);
+    const allowSticker = compact && !dismissed && !productDetail &&
+        !/^\/(cart|checkout|checkoutrental)(?:\/|$)/i.test(pathname);
+    const dismissSticker = () => {
+        setDismissed(true);
+        try { sessionStorage.setItem(stickerKey, "1"); }
+        catch { /* Vẫn ẩn khi trình duyệt chặn storage. */ }
+    };
     const [showScroll, setShowScroll] = useState(false);
 
     useEffect(() => {
+        if (compact) return;
         const handleScroll = () => {
             setShowScroll(window.scrollY > 100);
         };
+        handleScroll();
         window.addEventListener("scroll", handleScroll);
         return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
+    }, [compact]);
 
     const scrollToTop = () => {
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
     const [banners, setBanners] = useState([]);
-    // Stable axios instance
+    const needsBanners = compact ? allowSticker : !home;
     const loadBanners = async () => {
         const res = await axios.get(`${process.env.REACT_APP_API_URL}/banners`);
         setBanners(res.data);
     };
 
     useEffect(() => {
-        if (!home) loadBanners().catch(() => {});
-    }, [home]);
+        if (needsBanners) loadBanners().catch(() => {});
+    }, [needsBanners]);
     const getBanner = (id) => banners.find(b => b.id === id);
+    const sticker = allowSticker && [6, 7, 8].map(getBanner)
+        .find(b => b?.imageUrl && b.isActive !== false);
+    const stickerImage = sticker && <img src={imgUrl(sticker.imageUrl)} alt={sticker.content || "Khuyến mãi KIDO EDU"} />;
     const BannerBox = ({ id, label, className }) => {
         const banner = getBanner(id);
         return (
@@ -281,19 +307,52 @@ export default function Footer({ home = false }) {
             <div className="bg-light d-none d-lg-block">
                 <div className="d-flex justify-content-center align-items-center" style={{ color: "#444a43", height: "50px", backgroundColor: "#444a43" }}>
                     <div className="mb-0 text-light">Copyright © 2025 KidoEdu, All Rights Reserved.</div>
-                    <a
-                        href="https://zalo.me/0789636979"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
+                    {!compact && <>
+                        <a
+                            href="https://zalo.me/0789636979"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <div
+                                style={{
+                                    position: 'fixed',
+                                    bottom: '160px',
+                                    right: '20px',
+                                    display: 'flex',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#0000',
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                    color: 'white',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
+                                    zIndex: 9999
+                                }}
+                                className="pulse-animation"   // 👈 thêm class
+                            >
+
+                                <img
+                                    src={Zalo}
+                                    style={{
+                                        width: '60px',
+                                        height: '60px',
+                                        borderRadius: '50%',
+                                    }}
+                                    alt="Logo zalo"
+                                />
+
+                            </div>
+                        </a>
                         <div
                             style={{
                                 position: 'fixed',
-                                bottom: '160px',
+                                bottom: '90px',
                                 right: '20px',
-                                display: 'flex',
+                                width: '60px',
+                                height: '60px',
                                 borderRadius: '50%',
-                                backgroundColor: '#0000',
+                                backgroundColor: '#0084FF',
+                                display: 'flex',
                                 justifyContent: 'center',
                                 alignItems: 'center',
                                 color: 'white',
@@ -301,247 +360,72 @@ export default function Footer({ home = false }) {
                                 boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
                                 zIndex: 9999
                             }}
-                            className="pulse-animation"   // 👈 thêm class
+                            className="bounce-animation"   // 👈 thêm class
                         >
-
-                            <img
-                                src={Zalo}
-                                style={{
-                                    width: '60px',
-                                    height: '60px',
-                                    borderRadius: '50%',
-                                }}
-                                alt="Logo zalo"
-                            />
-
+                            <FontAwesomeIcon icon={faFacebookMessenger} size="lg" />
                         </div>
-                    </a>
-                    <div
-                        style={{
-                            position: 'fixed',
-                            bottom: '90px',
-                            right: '20px',
-                            width: '60px',
-                            height: '60px',
-                            borderRadius: '50%',
-                            backgroundColor: '#0084FF',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            color: 'white',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-                            zIndex: 9999
-                        }}
-                        className="bounce-animation"   // 👈 thêm class
-                    >
-                        <FontAwesomeIcon icon={faFacebookMessenger} size="lg" />
-                    </div>
 
-                    {showScroll && (
-                        <div onClick={scrollToTop} style={{
-                            position: 'fixed',
-                            bottom: '20px',
-                            right: '90px',
-                            width: '44px',
-                            height: '44px',
-                            borderRadius: '50%',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            cursor: 'pointer',
-                            fontSize: "30px",
-                            color: "#dc3545",
-                            zIndex: 9998
-                        }}>
-                            <FontAwesomeIcon icon={faArrowUp} />
-                        </div>
-                    )}
-                </div>
-                <a href="tel:0789 636 979" className="hotline-bubble" aria-label="Gọi ngay">
-                    <i className="bi bi-telephone-fill"></i>
-                    <span className="hotline-tip">Gọi 0789 636 979</span>
-                </a>
-
-                <div className="hotline-banner">
-                    <div className="hotline-icon">
-                        <i className="bi bi-phone"></i>
-                    </div>
-
-                    <div className="hotline-text">
-                        <div>Hotline - Zalo</div>
-                        <strong
-                            className="shine"
-
-                        >
-                            0789 636 979
-                        </strong>
-                    </div>
-
-                    <a className="zalo-badge" href="https://zalo.me/0789 636 979" target="_blank" rel="noreferrer" aria-label="Chat Zalo"></a>
-                </div>
-            </div>
-
-
-            <div className="bg-dark text-light d-block d-sm-none">
-                <div className="container-xl d-flex justify-content-between align-items-center py-3 small">
-                    {/* optional: social icons on desktop */}
-                </div>
-                <a
-                    href="https://zalo.me/0789636979"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    <div
-                        style={{
-                            position: 'fixed',
-                            bottom: '160px',
-                            right: '20px',
-                            display: 'flex',
-                            borderRadius: '50%',
-                            backgroundColor: '#0000',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            color: 'white',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-                            zIndex: 9999
-                        }}
-                        className="pulse-animation"   // 👈 thêm class
-                    >
-
-                        <img
-                            src={Zalo}
-                            style={{
-                                width: '60px',
-                                height: '60px',
+                        {showScroll && (
+                            <div onClick={scrollToTop} style={{
+                                position: 'fixed',
+                                bottom: '20px',
+                                right: '90px',
+                                width: '44px',
+                                height: '44px',
                                 borderRadius: '50%',
-                            }}
-                            alt="Logo zalo"
-                        />
-
-                    </div>
-                </a>
-                <div
-                    style={{
-                        position: 'fixed',
-                        bottom: '90px',
-                        right: '20px',
-                        width: '60px',
-                        height: '60px',
-                        borderRadius: '50%',
-                        backgroundColor: '#0084FF',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        color: 'white',
-                        cursor: 'pointer',
-                        boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-                        zIndex: 9999
-                    }}
-                    className="bounce-animation"   // 👈 thêm class
-                >
-                    <FontAwesomeIcon icon={faFacebookMessenger} size="lg" />
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                cursor: 'pointer',
+                                fontSize: "30px",
+                                color: "#dc3545",
+                                zIndex: 9998
+                            }}>
+                                <FontAwesomeIcon icon={faArrowUp} />
+                            </div>
+                        )}
+                    </>}
                 </div>
+                {!compact && <>
+                    <a href="tel:0789 636 979" className="hotline-bubble" aria-label="Gọi ngay">
+                        <i className="bi bi-telephone-fill"></i>
+                        <span className="hotline-tip">Gọi 0789 636 979</span>
+                    </a>
 
-                {showScroll && (
-                    <div onClick={scrollToTop} style={{
-                        position: 'fixed',
-                        bottom: '20px',
-                        right: '90px',
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '50%',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        cursor: 'pointer',
-                        fontSize: "30px",
-                        color: "#dc3545",
-                        zIndex: 9998
-                    }}>
-                        <FontAwesomeIcon icon={faArrowUp} />
+                    <div className="hotline-banner">
+                        <div className="hotline-icon">
+                            <i className="bi bi-phone"></i>
+                        </div>
+
+                        <div className="hotline-text">
+                            <div>Hotline - Zalo</div>
+                            <strong
+                                className="shine"
+
+                            >
+                                0789 636 979
+                            </strong>
+                        </div>
+
+                        <a className="zalo-badge" href="https://zalo.me/0789 636 979" target="_blank" rel="noreferrer" aria-label="Chat Zalo"></a>
                     </div>
-                )}
-                {/* <a href="tel:0789 636 979" className="hotline-bubble" aria-label="Gọi ngay">
-                    <i className="bi bi-telephone-fill"></i>
-                    <span className="hotline-tip">Gọi 0789 636 979</span>
-                </a> */}
-                <a
-                    href="tel:0789636979"
-                    className="hotline-bubble"
-                    aria-label="Gọi ngay"
-                    style={{
-                        width: 50,
-                        height: 50,
-                        fontSize: "18px",
-                    }}
-                >
-                    <i
-                        className="bi bi-telephone-fill"
-                        style={{ fontSize: 18 }}
-                    ></i>
-                    <span
-                        className="hotline-tip"
-                        style={{
-                            fontSize: "0.8rem",
-                            padding: "4px 8px",
-                        }}
-                    >
-                        Gọi 0789 636 979
-                    </span>
-                </a>
-                {/* Hotline banner (hidden on md+) */}
-                <a className="hotline-banner " href="https://zalo.me/0789636979">
-                    <div className="hotline-icon">
-                        <i className="bi bi-phone"></i>
-                    </div>
-
-                    {/* <div className="hotline-info d-flex flex-column">
-                        <span className="label">Hotline - Zalo</span>
-                        <strong className="phone-number">0789 636 979</strong>
-                    </div> */}
-                    <div
-                        className="hotline-info d-flex flex-column"
-                        style={{
-                            lineHeight: 1.2,
-                        }}
-                    >
-                        <span
-                            className="label"
-                            style={{
-                                fontSize: "0.75rem",
-                                opacity: 0.8,
-                            }}
-                        >
-                            Hotline - Zalo
-                        </span>
-
-                        <strong
-                            className="phone-number"
-                            style={{
-                                fontSize: "0.85rem",
-                                fontWeight: 600,
-                            }}
-                        >
-                            0789 636 979
-                        </strong>
-                    </div>
-                    <div className="zalo-btn"  target="_blank" aria-label="Chat Zalo">
-
-                    </div>
-                </a>
-
-
+                </>}
             </div>
 
-            {!home && <>
+            {!compact && !home && <>
                 <BannerBox id={6} label="D — Sticker Trái" className="sticker-left-u-h" />
                 <BannerBox id={7} label="F — Sticker Trái nhỏ" className="sticker-left-a-h" />
                 <BannerBox id={8} label="E — Sticker Phải" className="sticker-right-u-h" />
             </>}
-            <ChatbotWidget />
-
+            {sticker && (
+                <div className="ks-mobile-sticker">
+                    {/^https?:\/\/|^\/(?!\/)/i.test(sticker.linkUrl)
+                        ? <a href={sticker.linkUrl} target="_blank" rel="noopener noreferrer">{stickerImage}</a>
+                        : stickerImage}
+                    <button type="button" aria-label="Đóng khuyến mãi" onClick={dismissSticker}>×</button>
+                </div>
+            )}
+            {compact ? <MobileSupport key={pathname} productDetail={productDetail} /> : <ChatbotWidget />}
         </footer >
 
 

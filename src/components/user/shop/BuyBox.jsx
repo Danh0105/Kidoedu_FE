@@ -71,7 +71,7 @@ export default function BuyBox({ product, onVariantChange }) {
                     </>}
                 </div>
                 {variants.length === 1 && variant?.variantName && <p className="ks-pricebox-note">Phiên bản: {variant.variantName}</p>}
-                {stock != null && (
+                {Boolean(final) && stock != null && (
                     <p className={`ks-stock${outOfStock ? " is-out" : ""}`}>
                         <PackageCheck size={15} aria-hidden="true" /> {outOfStock ? "Tạm hết hàng" : `Còn hàng (${stock} sản phẩm)`}
                     </p>
@@ -91,30 +91,44 @@ export default function BuyBox({ product, onVariantChange }) {
                 </div>
             )}
 
-            <div className="ks-qty-row">
-                <span className="ks-buy-label">Số lượng</span>
-                <div className="ks-qty">
-                    <button type="button" onClick={() => setQuantity((n) => Math.max(1, n - 1))} aria-label="Giảm số lượng" disabled={quantity <= 1}><Minus size={16} /></button>
-                    <input type="number" min={1} max={999} value={quantity} aria-label="Số lượng"
-                        onChange={(e) => setQuantity(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} />
-                    <button type="button" onClick={() => setQuantity((n) => Math.min(999, n + 1))} aria-label="Tăng số lượng"><Plus size={16} /></button>
-                </div>
-            </div>
+            {final ? (
+                <>
+                    <div className="ks-qty-row">
+                        <span className="ks-buy-label">Số lượng</span>
+                        <div className="ks-qty">
+                            <button type="button" onClick={() => setQuantity((n) => Math.max(1, n - 1))} aria-label="Giảm số lượng" disabled={quantity <= 1}><Minus size={16} /></button>
+                            <input type="number" min={1} max={999} value={quantity} aria-label="Số lượng"
+                                onChange={(e) => setQuantity(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} />
+                            <button type="button" onClick={() => setQuantity((n) => Math.min(999, n + 1))} aria-label="Tăng số lượng"><Plus size={16} /></button>
+                        </div>
+                    </div>
 
-            <div className="ks-buy-actions">
-                <button type="button" className="ks-buy-now" onClick={buyNow} disabled={!variant || outOfStock}>
-                    <strong>{outOfStock ? "Tạm hết hàng" : "MUA NGAY"}</strong>
-                    <span>Giao tận nơi hoặc nhận tại cửa hàng</span>
-                </button>
-                <div className="ks-buy-secondary">
-                    <button type="button" className="ks-add-cart" onClick={addToCart} disabled={!variant || outOfStock}>
-                        <ShoppingCart size={18} aria-hidden="true" /> Thêm vào giỏ
-                    </button>
-                    <a className="ks-call" href={HOTLINE_TEL}>
-                        <Phone size={18} aria-hidden="true" /><span><strong>Gọi tư vấn</strong>{HOTLINE}</span>
+                    <div className="ks-buy-actions">
+                        <button type="button" className="ks-buy-now" onClick={buyNow} disabled={!variant || outOfStock}>
+                            <strong>{outOfStock ? "Tạm hết hàng" : "MUA NGAY"}</strong>
+                            <span>Giao tận nơi hoặc nhận tại cửa hàng</span>
+                        </button>
+                        <div className="ks-buy-secondary">
+                            <button type="button" className="ks-add-cart" onClick={addToCart} disabled={!variant || outOfStock}>
+                                <ShoppingCart size={18} aria-hidden="true" /> Thêm vào giỏ
+                            </button>
+                            <a className="ks-call" href={HOTLINE_TEL}>
+                                <Phone size={18} aria-hidden="true" /><span><strong>Gọi tư vấn</strong>{HOTLINE}</span>
+                            </a>
+                        </div>
+                    </div>
+                </>
+            ) : (
+                <div className="ks-buy-actions">
+                    <a className="ks-buy-now" href={HOTLINE_TEL}>
+                        <strong>LIÊN HỆ ĐẶT HÀNG</strong>
+                        <span>{HOTLINE}</span>
+                    </a>
+                    <a className="ks-add-cart" href="https://zalo.me/0789636979" target="_blank" rel="noreferrer">
+                        Chat Zalo
                     </a>
                 </div>
-            </div>
+            )}
 
             <ul className="ks-commit">
                 <li><ShieldCheck size={18} aria-hidden="true" /> Hàng chính hãng, bảo hành theo nhà sản xuất</li>

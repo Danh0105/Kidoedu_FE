@@ -5,8 +5,9 @@ import ChatBotKido from "../../assets/user/chatbot.png";
 
 const API = `${process.env.REACT_APP_API_URL}/chatbot`;
 
-export default function ChatbotWidget() {
-    const [open, setOpen] = useState(false);
+export default function ChatbotWidget({ mobileOpen }) {
+    const [desktopOpen, setOpen] = useState(false);
+    const open = mobileOpen ?? desktopOpen;
     const [messages, setMessages] = useState([]);
     const [options, setOptions] = useState([]);
     const [currentKey, setCurrentKey] = useState(null);
@@ -71,8 +72,8 @@ export default function ChatbotWidget() {
         }, 300);
     };
     useEffect(() => {
+        if (!desktopOpen) return;
         const handleClickOutside = (e) => {
-            if (!open) return;
 
             const widget = widgetRef.current;
             const button = buttonRef.current;
@@ -91,22 +92,26 @@ export default function ChatbotWidget() {
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [open]);
+    }, [desktopOpen]);
 
     return (
         <>
             {/* Floating Button */}
-            <div
+            {mobileOpen === undefined && <button
+                type="button"
+                aria-label={open ? "Đóng KidoBot" : "Mở KidoBot"}
+                aria-expanded={open}
                 ref={buttonRef}
                 className={`chatbot-button ${open ? "open" : ""}`}
                 onClick={() => setOpen(!open)}
             >
 
                 <img src={ChatBotKido} alt="bot" className="bot-avatar-icon" />
-            </div>
+            </button>}
 
             {/* Chat Window */}
             <div
+                inert={!open}
                 ref={widgetRef}
                 className={`chatbot-window ${open ? "show" : "hide"}`}
             >
