@@ -8,6 +8,7 @@ import useCheckoutShipping from "../../hooks/useCheckoutShipping";
 import { customerAuthorization, customerApiError } from "../../services/customerAddresses";
 import ModalPayment from "../../components/user/ModalPayment";
 import usePaymentMethods from "../../hooks/usePaymentMethods";
+import { getReferralCode } from "../../utils/referral";
 
 const PLACEHOLDER_IMG = "https://placehold.co/600x600?text=No+Image";
 export default function CheckoutRental() {
@@ -49,8 +50,10 @@ export default function CheckoutRental() {
 
   function createCustomerOrder(paymentMethod) {
     const { API, ...body } = shippingInfo;
+    const referralCode = getReferralCode();
     return axios.post(API, {
       ...body,
+      ...(referralCode && { referralCode }),
       paymentMethod,
       items: selectedProducts.map((product) => ({
         variantId: product.variant?.variantId ?? product.variantId,
@@ -71,8 +74,10 @@ export default function CheckoutRental() {
 
     try {
       const { API, ...body } = shippingInfo;
+      const referralCode = getReferralCode();
       const res = customer ? await createCustomerOrder("cod") : await axios.post(API, {
         ...body,
+        ...(referralCode && { referralCode }),
         items: selectedProducts.map((p) => ({
           variantId: p.variant.variantId,
           quantity: p.quantity,
