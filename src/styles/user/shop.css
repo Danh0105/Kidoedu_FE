@@ -2,6 +2,8 @@
    KIDO EDU storefront – bố cục kiểu sàn bán lẻ điện máy
    Tiền tố: ks-  (dùng chung cho Header, Trang chủ, Danh mục, Chi tiết)
    ===================================================================== */
+/* Giữ chỗ thanh cuộn để trang không giật ngang khi mở khung làm khoá cuộn */
+html { scrollbar-gutter: stable; }
 .ks-shell {
     --ks-brand: #102844;
     --ks-brand-2: #19528d;
