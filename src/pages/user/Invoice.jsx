@@ -17,6 +17,7 @@ export default function Invoice() {
       .filter(Boolean).join(", "));
   const orderId = details?.orderId ?? details?.id ?? details?.order_id;
   const orderDate = details?.createdAt ?? details?.created_at;
+  const expectedDeliveryAt = details?.expectedDeliveryAt ?? location.state?.expectedDeliveryAt;
   const invoiceFields = [
     ["Tên đơn vị hoặc cá nhân", details?.invoiceName],
     ["Mã số thuế hoặc CCCD", details?.invoiceTaxCode],
@@ -98,6 +99,12 @@ export default function Invoice() {
               <strong>Ngày:</strong>{" "}
               {new Date(orderDate ?? Date.now()).toLocaleDateString("vi-VN")}
             </p>
+            {expectedDeliveryAt && (
+              <p><strong>Ngày giao dự kiến:</strong> {new Date(expectedDeliveryAt).toLocaleDateString("vi-VN")}</p>
+            )}
+            {details?.backorderDays > 0 && (
+              <p className="text-muted">Có sản phẩm tạm hết hàng, cần thêm 2–3 ngày để chuẩn bị. Hàng có thể giao sớm hơn dự kiến.</p>
+            )}
           </div>
 
           {invoiceFields.length > 0 && (

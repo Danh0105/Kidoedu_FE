@@ -5,6 +5,7 @@ import { CartContext } from "../../hooks/CartContext";
 import CheckoutAddress from "../../components/user/CheckoutAddress";
 import CheckoutInvoice, { useCheckoutInvoice } from "../../components/user/CheckoutPage/CheckoutInvoice";
 import useCheckoutShipping from "../../hooks/useCheckoutShipping";
+import useShippingQuote from "../../hooks/useShippingQuote";
 import { customerAuthorization, customerApiError } from "../../services/customerAddresses";
 import ModalPayment from "../../components/user/ModalPayment";
 import usePaymentMethods from "../../hooks/usePaymentMethods";
@@ -34,6 +35,7 @@ export default function Checkout() {
   const [products, setProducts] = useState([]);
   const shipping = useCheckoutShipping(selectedProducts);
   const { customer, addressBook, shippingInfo } = shipping;
+  const quote = useShippingQuote(products, shippingInfo?.address);
   const invoice = useCheckoutInvoice(customer?.token);
   const [showModalPayment, setShowModalPayment] = useState(false);
   const [method, setMethod] = useState("cod");
@@ -64,11 +66,10 @@ export default function Checkout() {
     (sum, p) => sum + (p?.pricing || p?.price || p?.data.price) * p.quantity,
     0
   );
-  const shippingFee = 0;
 
   // Giảm giá do BE tính trên các dòng khớp khuyến mãi (SKU / sản phẩm / danh mục / cả đơn).
   const discountAmount = promotion?.discountAmount ?? calcDiscount(totalPrice, promotion);
-  const finalTotal = totalPrice - discountAmount + shippingFee;
+  const finalTotal = totalPrice - discountAmount; // phí ship trả shipper khi nhận hàng
 
   const buildOrderPayload = (paymentMethod, shippingInfo, invoicePayload) => {
     if (!shippingInfo) {
@@ -118,7 +119,13 @@ export default function Checkout() {
   const handleSubmit = async (address, invoicePayload) => {
     try {
       const res = await createOrder("cod", address, invoicePayload);
-      navigate("/invoice", { state: { order: res.data, shippingAddress: address.address } });
+      navigate("/invoice", {
+        state: {
+          order: res.data,
+          shippingAddress: address.address,
+          expectedDeliveryAt: quote?.expectedDeliveryTime,
+        },
+      });
     } catch (err) {
       console.error("Lỗi tạo đơn COD:", err.response?.data || err);
       showOrderError(err, "Không thể tạo đơn hàng. Vui lòng thử lại!");
@@ -611,9 +618,20 @@ export default function Checkout() {
           )}
 
           <div className="d-flex justify-content-between text-muted">
-            <span>Phí vận chuyển</span>
-            <span>{shippingFee.toLocaleString()} ₫</span>
+            <span>Phí vận chuyển <small>(trả shipper khi nhận hàng)</small></span>
+            <span>{quote?.available ? `Khoảng ${quote.fee.toLocaleString()} ₫` : "Báo khi giao hàng"}</span>
           </div>
+          {quote?.expectedDeliveryTime && (
+            <div className="d-flex justify-content-between text-muted">
+              <span>Ngày giao dự kiến</span>
+              <span>{new Date(quote.expectedDeliveryTime).toLocaleDateString("vi-VN")}</span>
+            </div>
+          )}
+          {quote?.backorderDays > 0 && (
+            <div className="alert alert-warning py-2 px-3 my-2 small" role="status">
+              Có sản phẩm tạm hết hàng, cần thêm 2–3 ngày để chuẩn bị. Hàng có thể giao sớm hơn dự kiến.
+            </div>
+          )}
           <div className="d-flex justify-content-between fw-bold fs-5 mt-2">
             <span>Tổng thanh toán</span>
             <span className="text-danger">{finalTotal.toLocaleString()} ₫</span>
