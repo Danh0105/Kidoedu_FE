@@ -1,7 +1,7 @@
 import {
     AirVent, Armchair, Bot, Camera, Cpu, FlaskConical, Headphones, LayoutGrid,
     Laptop, Monitor, Printer, Smartphone, Speaker, Tablet, Tv, Watch, BookOpen,
-    Boxes, Refrigerator, WashingMachine,
+    Boxes, GraduationCap, House, Package, PencilRuler, Refrigerator, SprayCan, Sun, WashingMachine,
 } from "lucide-react";
 
 export const API = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
@@ -118,6 +118,14 @@ export function normalizeCategories(value) {
 }
 
 const ICONS = [
+    [/mat troi/, Sun],
+    [/^khoa hoc/, GraduationCap],
+    [/ve sinh/, SprayCan],
+    [/gia dung/, House],
+    [/van phong pham/, PencilRuler],
+    [/vat tu/, Package],
+    [/may ban/, Monitor],
+    [/cong nghe/, Cpu],
     [/dien thoai|smartphone|iphone/, Smartphone],
     [/tablet|may tinh bang|ipad/, Tablet],
     [/laptop/, Laptop],

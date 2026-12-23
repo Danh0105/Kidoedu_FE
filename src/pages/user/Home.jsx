@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Headphones, ShieldCheck, Tag, Truck, Zap, RotateCcw } from "lucide-react";
+import { ChevronRight, Headphones, ShieldCheck, Truck, Zap, RotateCcw } from "lucide-react";
 import hero from "../../assets/user/home-stem-hero.jpg";
 import BannerMarquee from "../../components/user/shop/BannerMarquee";
 import ProductRail from "../../components/user/shop/ProductRail";
+import ScrollLoader from "../../components/user/shop/ScrollLoader";
 import ShopProductCard, { ShopProductSkeleton } from "../../components/user/shop/ShopProductCard";
 import { HOTLINE, HOTLINE_TEL } from "../../components/user/shop/shopUtils";
 import { useSEO } from "../../hooks/useSEO";
 import useViewedProducts from "../../hooks/useViewedProducts";
 import { fetchBannersApi, fetchBannersSlideApi } from "../../services/Banner";
-import { fetchHomeProductsApi } from "../../services/Product";
+import { fetchAllProductsApi, fetchHomeProductsApi } from "../../services/Product";
 import { getHomeDataUltraFast } from "../../services/promotion";
+
+const FEED_PAGES = 4; // trang chủ tự tải tối đa 4 trang rồi dẫn sang cửa hàng, để khách còn xuống được chân trang
 
 const services = [
     { icon: ShieldCheck, title: "Hàng chính hãng", detail: "Bảo hành theo nhà sản xuất", to: "/warrantypolicy" },
@@ -59,6 +62,7 @@ export default function Home() {
     const [banners, setBanners] = useState([]);
     const [slides, setSlides] = useState([]);
     const [tab, setTab] = useState("featured");
+    const [feed, setFeed] = useState({ items: [], page: 0, lastPage: 1, loading: false, failed: false });
     const viewed = useViewedProducts();
 
     useSEO({
@@ -85,6 +89,15 @@ export default function Home() {
         return () => { active = false; };
     }, [reload]);
 
+    const loadFeed = () => {
+        setFeed((f) => ({ ...f, loading: true, failed: false }));
+        fetchAllProductsApi({ page: feed.page + 1, limit: 20, sort: "newest" })
+            .then((res) => setFeed((f) => ({
+                items: [...f.items, ...(res?.data ?? [])], page: f.page + 1, lastPage: res?.meta?.last_page ?? 1, loading: false, failed: false,
+            })))
+            .catch(() => setFeed((f) => ({ ...f, loading: false, failed: true })));
+    };
+
     const featuredFrame = banners.find(({ id }) => id === 11);
     const newFrame = banners.find(({ id }) => id === 10);
     // Banner id 1 là dải khuyến mãi trên cùng (hiển thị trong Header), không đưa vào slider
@@ -103,14 +116,18 @@ export default function Home() {
         { key: "new", label: "Mới về", list: home?.newProducts ?? [], frame: newFrame, to: "/newproduct" },
     ];
     const current = tabs.find((t) => t.key === tab);
+    // Danh sách của tab trước, rồi tới các sản phẩm còn lại tải thêm khi lướt
+    const listed = new Set(current.list.map((p) => p.productId));
+    const suggestions = [...current.list, ...feed.items.filter((p) => !listed.has(p.productId))];
+    const feedDone = feed.page >= Math.min(FEED_PAGES, feed.lastPage);
 
     return (
         <main className="ks-page ks-home">
             <div className="ks-container">
                 <h1 className="visually-hidden">KIDO EDU – Thiết bị giáo dục, công nghệ và chuyển đổi số</h1>
 
-                {/* Banner chính + banner phụ */}
-                <section className="ks-hero" aria-label="Chương trình nổi bật">
+                {/* Banner chính */}
+                <section aria-label="Chương trình nổi bật">
                     <div className="ks-hero-main">
                         {campaignSlides.length ? (
                             <BannerMarquee banners={campaignSlides} />
@@ -124,13 +141,6 @@ export default function Home() {
                                 <img src={hero} alt="Học sinh lắp ráp robot trong lớp học STEM" width="1250" height="937" fetchpriority="high" />
                             </div>
                         )}
-                    </div>
-                    <div className="ks-hero-side">
-                        <Link to="/store?discount=1" className="ks-side-card ks-side-deal">
-                            <Tag size={26} aria-hidden="true" />
-                            <span><strong>Sản phẩm giảm giá</strong><small>Giá tốt mỗi ngày</small></span>
-                            <ChevronRight size={18} aria-hidden="true" />
-                        </Link>
                     </div>
                 </section>
 
@@ -174,16 +184,23 @@ export default function Home() {
                             <p>Không thể tải sản phẩm lúc này.</p>
                             <button type="button" className="ks-btn ks-btn-outline" onClick={() => { setFailed(false); setReload((r) => r + 1); }}>Thử lại</button>
                         </div>
-                    ) : current.list.length ? (
-                        <div className="ks-grid">
-                            {current.list.slice(0, 10).map((p) => <ShopProductCard key={p.productId} product={p} frame={current.frame} />)}
+                    ) : suggestions.length ? (
+                        <div className="ks-grid" aria-busy={feed.loading}>
+                            {suggestions.map((p) => <ShopProductCard key={p.productId} product={p} frame={listed.has(p.productId) ? current.frame : undefined} />)}
+                            {feed.loading && Array.from({ length: 5 }, (_, i) => <ShopProductSkeleton key={`sk${i}`} />)}
                         </div>
                     ) : (
                         <div className="ks-empty"><p>Chưa có sản phẩm trong mục này.</p></div>
                     )}
-                    {current.list.length > 0 && (
+                    {home && !feed.loading && !feed.failed && !feedDone && <ScrollLoader key={feed.page} onReach={loadFeed} />}
+                    {feed.failed && (
                         <div className="ks-center">
-                            <Link to={current.to} className="ks-btn ks-btn-outline">Xem thêm sản phẩm <ChevronRight size={16} /></Link>
+                            <button type="button" className="ks-btn ks-btn-outline" onClick={loadFeed}>Tải thêm sản phẩm</button>
+                        </div>
+                    )}
+                    {feedDone && (
+                        <div className="ks-center">
+                            <Link to="/store" className="ks-btn ks-btn-outline">Xem tất cả sản phẩm <ChevronRight size={16} /></Link>
                         </div>
                     )}
                 </section>

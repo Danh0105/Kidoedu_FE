@@ -34,6 +34,15 @@ export default function Layout() {
   const { pathname } = useLocation();
   const bg = usePageBackground();
 
+  // iPhone: cho trang tràn ra sau tai thỏ và thanh Home, shop.css chừa chỗ bằng env(safe-area-inset-*).
+  // Chỉ bật ở trang khách, trang quản trị giữ nguyên.
+  useEffect(() => {
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const original = viewport.content;
+    viewport.content = `${original}, viewport-fit=cover`;
+    return () => { viewport.content = original; };
+  }, []);
+
   // Mở trang mới thì cuộn lên đầu, như các site thương mại điện tử
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 

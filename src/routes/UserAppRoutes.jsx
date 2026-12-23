@@ -11,6 +11,7 @@ import Register from "../pages/user/Register";
 import PrivateRoute from "../routes/PrivateRoute";
 import Lesson from "../pages/user/Lesson";
 import Store from "../pages/user/Store";
+import Categories from "../pages/user/Categories";
 import Cart from "../pages/user/Cart";
 import About from "../pages/user/About";
 import ProductDetail from "../pages/user/ProductDetail";
@@ -105,6 +106,9 @@ export default function AppRoutes() {
                 </Route> */}
             <Route path="/store" element={<UserLayout />}>
                 <Route index element={<Store />} />
+            </Route>
+            <Route path="/danh-muc" element={<UserLayout />}>
+                <Route index element={<Categories />} />
             </Route>
             {/*    <Route path="/cart" element={
                     <PrivateRoute allowedRoles={['customer']}>

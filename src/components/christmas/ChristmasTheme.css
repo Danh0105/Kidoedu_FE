@@ -15,7 +15,7 @@
 .xmas-lights {
   /* Only the top 8px cross the sticky headers. The rest stays below menus. */
   z-index: 1031;
-  inset: 0 0 auto;
+  inset: env(safe-area-inset-top, 0px) 0 auto;
   height: 8px;
   display: flex;
   justify-content: space-around;

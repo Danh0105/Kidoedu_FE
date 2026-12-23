@@ -160,6 +160,11 @@ export default function Footer({ home = false }) {
                                                 CHÍNH SÁCH VÀ QUY ĐỊNH
                                             </Link>
                                         </li>
+                                        <li>
+                                            <Link className="text-decoration-none" to="/about">
+                                                Giới thiệu KIDO EDU
+                                            </Link>
+                                        </li>
                                     </ul>
                                 </div>
                                 {/* Col 2: Chính sách */}

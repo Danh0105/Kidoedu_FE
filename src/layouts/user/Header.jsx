@@ -4,14 +4,13 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import Cookies from 'js-cookie';
-import {
-    ChevronRight, FileText, LayoutGrid, Menu as MenuIcon, Phone, Search, ShoppingCart, UserRound, X,
-} from 'lucide-react';
+import { ChevronRight, House, LayoutGrid, Menu as MenuIcon, Phone, Search, ShoppingCart, Sparkles, Store, Tag, UserRound, X } from 'lucide-react';
 import logo from "../../assets/user/Logo.png";
 import { CartContext } from '../../hooks/CartContext';
-import { useCategories } from '../../hooks/useCategories';
 import { openPhoneAuth } from '../../components/user/PhoneAuthModal';
-import { categoryIcon, HOTLINE, HOTLINE_TEL, imgUrl } from '../../components/user/shop/shopUtils';
+import CategoryGroupCards from '../../components/user/shop/CategoryGroupCards';
+import { groupHref, useCategoryGroups } from '../../components/user/shop/categoryGroups';
+import { HOTLINE, HOTLINE_TEL, imgUrl } from '../../components/user/shop/shopUtils';
 
 const pageLinks = [
     { to: "/store", label: "Cửa hàng" },
@@ -21,47 +20,57 @@ const pageLinks = [
     { to: "/about", label: "Giới thiệu" },
 ];
 
-const catHref = (id) => `/store?cat=${encodeURIComponent(id)}`;
+// Thanh tab dưới đáy trên điện thoại (thêm nút Tài khoản ở cuối)
+const mobileTabs = [
+    { to: "/", label: "Trang chủ", icon: House },
+    { to: "/store?discount=1", label: "Deals", icon: Tag },
+    { to: "/store", label: "Cửa hàng", icon: Store },
+    { to: "/newproduct", label: "Hàng mới", icon: Sparkles },
+];
 
-/** Menu danh mục xổ xuống: cột trái là danh mục gốc, bên phải là danh mục con. */
-function MegaMenu({ roots, onClose }) {
-    const [activeId, setActiveId] = useState(null);
-    const active = roots.find((c) => c.id === activeId) ?? roots[0];
-
+/** Menu danh mục xổ xuống: lưới thẻ nhóm danh mục. */
+function MegaMenu({ onClose }) {
     return (
-        <div className="ks-mega" role="menu">
-            <ul className="ks-mega-roots">
-                {roots.map((c) => {
-                    const Icon = categoryIcon(c.name);
-                    return (
-                        <li key={c.id}>
-                            <Link to={catHref(c.id)} onClick={onClose} role="menuitem"
-                                className={active?.id === c.id ? "is-active" : undefined}
-                                onMouseEnter={() => setActiveId(c.id)} onFocus={() => setActiveId(c.id)}>
-                                <Icon size={18} aria-hidden="true" />
-                                <span>{c.name}</span>
-                                {c.children.length > 0 && <ChevronRight size={15} aria-hidden="true" />}
-                            </Link>
-                        </li>
-                    );
-                })}
-                {!roots.length && <li className="ks-mega-empty">Đang tải danh mục…</li>}
-            </ul>
-            {active && (
-                <div className="ks-mega-panel">
-                    <Link to={catHref(active.id)} onClick={onClose} className="ks-mega-title">
-                        {active.name} <ChevronRight size={16} aria-hidden="true" />
-                    </Link>
-                    {active.children.length ? (
-                        <ul className="ks-mega-children">
-                            {active.children.map((child) => (
-                                <li key={child.id}><Link to={catHref(child.id)} onClick={onClose}>{child.name}</Link></li>
-                            ))}
-                        </ul>
-                    ) : <p className="ks-mega-empty">Xem tất cả sản phẩm {active.name.toLowerCase()}.</p>}
-                </div>
-            )}
+        <div className="ks-mega" onClick={(e) => { if (e.target.closest("a")) onClose(); }}>
+            <div className="ks-section-head">
+                <h2>Danh mục sản phẩm</h2>
+                <Link to="/danh-muc" className="ks-more">Xem tất cả <ChevronRight size={16} aria-hidden="true" /></Link>
+            </div>
+            <CategoryGroupCards limit={5} />
         </div>
+    );
+}
+
+// Các trang có danh sách sản phẩm: lướt ngược lên thì hiện lại danh mục
+const browsingPages = /^\/($|store|newproduct|featuredproducts|search|productdetail)/;
+
+/** Điện thoại: thanh danh mục hiện dưới ô tìm kiếm khi lướt ngược lên, ẩn khi lướt xuống. */
+function CategoryPeek({ groups, pathname }) {
+    const [shown, setShown] = useState(false);
+    useEffect(() => {
+        setShown(false);
+        if (!browsingPages.test(pathname)) return undefined;
+        const topZone = pathname === "/" ? 260 : 60; // đầu trang chủ đã có sẵn hàng icon danh mục
+        let last = window.scrollY;
+        const onScroll = () => {
+            // Chặn trên ở cuối trang để cú nảy của iOS không bị tính là lướt lên
+            const y = Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+            if (y < topZone) setShown(false);
+            else if (Math.abs(y - last) < 6) return;
+            else setShown(y < last);
+            last = y;
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+    }, [pathname]);
+    return (
+        <nav className={shown ? "ks-catpeek is-shown" : "ks-catpeek"} aria-label="Danh mục nhanh">
+            <ul>
+                {groups.map((g) => (
+                    <li key={g.key}><Link to={groupHref(g.key)}><g.icon size={17} aria-hidden="true" />{g.name}</Link></li>
+                ))}
+            </ul>
+        </nav>
     );
 }
 
@@ -100,7 +109,7 @@ export default function Header() {
     const customer = useCustomerSession();
     const navigate = useNavigate();
     const location = useLocation();
-    const { roots } = useCategories();
+    const groups = useCategoryGroups();
     const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('Authorization'));
     const [megaOpen, setMegaOpen] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -108,7 +117,8 @@ export default function Header() {
     const { CartCT, addToCartContext, cartCount, setCartCount } = useContext(CartContext);
     const count = cartCount || CartCT.length;
     const currentQuery = new URLSearchParams(location.search).get("q") ?? "";
-    const currentCat = new URLSearchParams(location.search).get("cat");
+    const onDeals = location.pathname === "/store" && new URLSearchParams(location.search).get("discount") === "1";
+    const currentTab = onDeals ? "/store?discount=1" : location.pathname;
 
     useEffect(() => {
         const fetchCountCart = async () => {
@@ -139,7 +149,7 @@ export default function Header() {
     }, []);
 
     // Đóng menu khi chuyển trang
-    useEffect(() => { setMegaOpen(false); setDrawerOpen(false); }, [location.pathname, location.search]);
+    useEffect(() => { setMegaOpen(false); setDrawerOpen(false); }, [location.pathname, location.search, location.hash]);
 
     useEffect(() => {
         if (!megaOpen && !drawerOpen) return;
@@ -171,39 +181,27 @@ export default function Header() {
         navigate("/login");
     };
 
+    const accountMenu = (
+        <div className="ks-popup">
+            <Link to="/order">Đơn hàng của tôi</Link>
+            {customer && <Link to="/tai-khoan/so-dia-chi">Sổ địa chỉ</Link>}
+            <button type="button" onClick={logout}>Đăng xuất</button>
+        </div>
+    );
+
     return (
         <>
         <TopPromo />
-        <header className="ks-header">
-            <div className="ks-topbar">
-                <div className="ks-container">
-                    <span>Thiết bị &amp; giải pháp giáo dục chính hãng</span>
-                    <nav aria-label="Liên kết nhanh">
-                        <Link to="/overview">Chính sách</Link>
-                        <Link to="/ContactFeedbackPage">Góp ý</Link>
-                        <a href={HOTLINE_TEL}><Phone size={12} aria-hidden="true" /> {HOTLINE}</a>
-                    </nav>
-                </div>
-            </div>
-
+        <header className={location.pathname === "/" ? "ks-header is-home" : "ks-header"}>
             <div className="ks-mainbar">
                 <div className="ks-container ks-mainbar-inner">
-                    <button type="button" className="ks-hbtn ks-only-mobile" onClick={() => setDrawerOpen(true)} aria-label="Mở menu">
+                    <button type="button" className="ks-hbtn ks-only-mobile ks-menubtn" onClick={() => setDrawerOpen(true)} aria-label="Mở menu">
                         <MenuIcon size={22} />
                     </button>
                     <Link to="/" className="ks-brand" aria-label="KIDO EDU - Trang chủ">
                         <img src={logo} alt="" width="44" height="44" />
                         <span>KIDO EDU</span>
                     </Link>
-
-                    <div className="ks-mega-wrap ks-only-desktop" ref={megaRef}
-                        onMouseLeave={() => setMegaOpen(false)}>
-                        <button type="button" className="ks-catbtn" aria-expanded={megaOpen}
-                            onClick={() => setMegaOpen((v) => !v)} onMouseEnter={() => setMegaOpen(true)}>
-                            <LayoutGrid size={18} aria-hidden="true" /> Danh mục
-                        </button>
-                        {megaOpen && <MegaMenu roots={roots} onClose={() => setMegaOpen(false)} />}
-                    </div>
 
                     <form className="ks-search" role="search" onSubmit={search} key={currentQuery}>
                         <Search size={18} aria-hidden="true" className="ks-search-icon" />
@@ -213,23 +211,6 @@ export default function Header() {
                     </form>
 
                     <div className="ks-actions">
-                        {(customer || isLoggedIn) ? (
-                            <details className="ks-account">
-                                <summary className="ks-hbtn" aria-label="Tài khoản">
-                                    <UserRound size={20} /><span className="ks-hbtn-label">Tài khoản</span>
-                                </summary>
-                                <div className="ks-popup">
-                                    <Link to="/order">Đơn hàng của tôi</Link>
-                                    {customer && <Link to="/tai-khoan/so-dia-chi">Sổ địa chỉ</Link>}
-                                    <button type="button" onClick={logout}>Đăng xuất</button>
-                                </div>
-                            </details>
-                        ) : (
-                            <button type="button" className="ks-hbtn" aria-label="Đăng nhập"
-                                aria-haspopup="dialog" onClick={openPhoneAuth}>
-                                <UserRound size={20} /><span className="ks-hbtn-label">Đăng nhập</span>
-                            </button>
-                        )}
                         <Link to="/cart" className="ks-hbtn ks-cartbtn" aria-label={`Giỏ hàng (${count} sản phẩm)`}>
                             <span className="ks-cart-icon">
                                 <ShoppingCart size={20} />
@@ -237,30 +218,66 @@ export default function Header() {
                             </span>
                             <span className="ks-hbtn-label">Giỏ hàng</span>
                         </Link>
-                        <a href={HOTLINE_TEL} className="ks-hotline ks-only-desktop">
-                            <Phone size={16} aria-hidden="true" />
-                            <span><small>Tư vấn mua hàng</small>{HOTLINE}</span>
-                        </a>
+                        {(customer || isLoggedIn) ? (
+                            <details className="ks-account">
+                                <summary className="ks-hbtn" aria-label="Tài khoản">
+                                    <UserRound size={20} /><span className="ks-hbtn-label">Tài khoản</span>
+                                </summary>
+                                {accountMenu}
+                            </details>
+                        ) : (
+                            <>
+                                <button type="button" className="ks-hbtn" aria-label="Đăng nhập"
+                                    aria-haspopup="dialog" onClick={openPhoneAuth}>
+                                    <UserRound size={20} /><span className="ks-hbtn-label">Đăng nhập</span>
+                                </button>
+                                <Link to="/register" className="ks-signup ks-only-desktop">Tạo tài khoản</Link>
+                            </>
+                        )}
                     </div>
                 </div>
+                <CategoryPeek groups={groups} pathname={location.pathname} />
+            </div>
+
+            <div className="ks-navbar ks-only-desktop" ref={megaRef} onMouseLeave={() => setMegaOpen(false)}>
+                <nav className="ks-container" aria-label="Điều hướng chính">
+                    <button type="button" className="ks-catbtn" aria-expanded={megaOpen}
+                        onClick={() => setMegaOpen((v) => !v)} onMouseEnter={() => setMegaOpen(true)}>
+                        <LayoutGrid size={17} aria-hidden="true" /> Tất cả danh mục
+                    </button>
+                    <NavLink to="/quotation">Giải pháp cho trường học</NavLink>
+                    <NavLink to="/about" className="ks-navbar-right">Về KIDO EDU</NavLink>
+                    <NavLink to="/overview">Trung tâm hỗ trợ</NavLink>
+                    <NavLink to="/ContactFeedbackPage">Liên hệ</NavLink>
+                    <a href={HOTLINE_TEL} className="ks-hotline"><Phone size={14} aria-hidden="true" /> {HOTLINE}</a>
+                    {megaOpen && <MegaMenu onClose={() => setMegaOpen(false)} />}
+                </nav>
             </div>
 
             <nav className="ks-catnav" aria-label="Danh mục sản phẩm">
                 <ul className="ks-container">
-                    {roots.map((c) => {
-                        const Icon = categoryIcon(c.name);
-                        const active = currentCat && (String(c.id) === currentCat || c.children.some((x) => String(x.id) === currentCat));
-                        return (
-                            <li key={c.id}>
-                                <Link to={catHref(c.id)} aria-current={active ? "page" : undefined}>
-                                    <Icon size={17} aria-hidden="true" />{c.name}
-                                </Link>
-                            </li>
-                        );
-                    })}
-                    <li className="ks-catnav-sep" aria-hidden="true" />
-                    <li><NavLink to="/quotation"><FileText size={17} aria-hidden="true" />Báo giá</NavLink></li>
+                    {groups.map((g) => (
+                        <li key={g.key}><Link to={groupHref(g.key)}><g.icon size={17} aria-hidden="true" />{g.name}</Link></li>
+                    ))}
                 </ul>
+            </nav>
+
+            <nav className="ks-tabbar" aria-label="Điều hướng nhanh">
+                {mobileTabs.map(({ to, label, icon: Icon }) => (
+                    <Link key={to} to={to} aria-current={currentTab === to ? "page" : undefined}>
+                        <Icon size={22} aria-hidden="true" />{label}
+                    </Link>
+                ))}
+                {(customer || isLoggedIn) ? (
+                    <details className="ks-account" key={location.key}>
+                        <summary><UserRound size={22} aria-hidden="true" />Tài khoản</summary>
+                        {accountMenu}
+                    </details>
+                ) : (
+                    <button type="button" aria-haspopup="dialog" onClick={openPhoneAuth}>
+                        <UserRound size={22} aria-hidden="true" />Tài khoản
+                    </button>
+                )}
             </nav>
 
             {drawerOpen && (
@@ -275,18 +292,13 @@ export default function Header() {
                             {pageLinks.map((l) => <li key={l.to}><NavLink to={l.to}>{l.label}</NavLink></li>)}
                         </ul>
                         <p className="ks-drawer-heading">Danh mục</p>
-                        <ul className="ks-drawer-cats">
-                            {roots.map((c) => {
-                                const Icon = categoryIcon(c.name);
-                                return (
-                                    <li key={c.id}>
-                                        <Link to={catHref(c.id)}><Icon size={18} aria-hidden="true" />{c.name}</Link>
-                                        {c.children.length > 0 && (
-                                            <ul>{c.children.map((x) => <li key={x.id}><Link to={catHref(x.id)}>{x.name}</Link></li>)}</ul>
-                                        )}
-                                    </li>
-                                );
-                            })}
+                        <ul className="ks-drawer-cats" onClick={() => setDrawerOpen(false)}>
+                            {groups.map((g) => (
+                                <li key={g.key}>
+                                    <Link to={groupHref(g.key)}><g.icon size={18} aria-hidden="true" />{g.name}</Link>
+                                    <ul>{g.items.map((c) => <li key={c.id}><Link to={c.to}>{c.name}</Link></li>)}</ul>
+                                </li>
+                            ))}
                         </ul>
                         <a className="ks-drawer-hotline" href={HOTLINE_TEL}><Phone size={16} /> Gọi tư vấn {HOTLINE}</a>
                     </aside>

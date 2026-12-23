@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronRight, Filter, X } from "lucide-react";
 import ShopProductCard, { ShopProductSkeleton } from "./ShopProductCard";
 import ProductRail from "./ProductRail";
+import ScrollLoader from "./ScrollLoader";
 import { categoryIcon } from "./shopUtils";
 import { fetchAllProductsApi, fetchBrandsApi } from "../../../services/Product";
 import { useCategories } from "../../../hooks/useCategories";
@@ -27,7 +28,7 @@ const SORTS = [
 ];
 
 /**
- * Trang danh sách sản phẩm kiểu sàn TMĐT: chip danh mục, lọc giá, sắp xếp, "Xem thêm".
+ * Trang danh sách sản phẩm kiểu sàn TMĐT: chip danh mục, lọc giá, sắp xếp, tự tải thêm khi lướt xuống.
  * Dùng cho /store, /search, /featuredproducts, /newproduct.
  */
 export default function ProductListing({ title, preset = {}, itemFilter, showCategoryChips = true }) {
@@ -112,7 +113,6 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
     const root = current?.parent != null ? categories.find(current.parent) : current;
     const chips = root ? root.children : categories.roots;
     const shown = itemFilter ? items.filter(itemFilter) : items;
-    const remaining = Math.max(0, meta.total - items.length);
     const activeRange = PRICE_RANGES.find((r) => String(r.min ?? "") === min && String(r.max ?? "") === max);
     const hasFilters = !!(min || max || brand || discount || (featured && !preset.featured) || (sort && sort !== (preset.sort ?? "")));
 
@@ -247,14 +247,15 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
                         </div>
                     )}
 
-                    {!loading && remaining > 0 && page < meta.last_page && (
-                        <div className="ks-center">
-                            <button type="button" className="ks-btn ks-btn-more" onClick={() => setPage((p) => p + 1)}>
-                                Xem thêm {remaining} sản phẩm <ChevronDown size={16} aria-hidden="true" />
-                            </button>
+                    {!loading && !error && items.length > 0 && page < meta.last_page && (
+                        <ScrollLoader key={page} onReach={() => { setLoading(true); setPage(page + 1); }} />
+                    )}
+                    {error && items.length > 0 && (
+                        <div className="ks-empty" role="alert">
+                            <p>{error}</p>
+                            <button type="button" className="ks-btn ks-btn-outline" onClick={() => setRetry((r) => r + 1)}>Thử lại</button>
                         </div>
                     )}
-                    {error && items.length > 0 && <p className="ks-inline-error" role="alert">{error}</p>}
                 </section>
 
                 {viewed.length > 0 && (
