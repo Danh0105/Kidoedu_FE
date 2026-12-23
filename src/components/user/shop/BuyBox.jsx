@@ -1,10 +1,11 @@
 import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Gift, Minus, PackageCheck, Phone, Plus, ShieldCheck, ShoppingCart, Truck, RotateCcw } from "lucide-react";
+import { Gift, Minus, PackageCheck, Phone, Plus, ShieldCheck, ShoppingCart, Truck, RotateCcw } from "lucide-react";
 import { CartContext } from "../../../hooks/CartContext";
 import { addToCartHelper } from "../../../utils/addToCartHelper";
 import { makeCheckoutProduct } from "../../../utils/productBuyHelper";
 import { fmtVND, HOTLINE, HOTLINE_TEL, variantPrices, variantStock } from "./shopUtils";
+import { matchVariant, optionGroups, selectionOf } from "./variantOptions";
 
 /** Khung mua hàng bên phải trang chi tiết. */
 export default function BuyBox({ product, onVariantChange }) {
@@ -15,6 +16,8 @@ export default function BuyBox({ product, onVariantChange }) {
     const [quantity, setQuantity] = useState(1);
 
     const variant = variants.find((v) => v.variantId === variantId) ?? variants[0] ?? null;
+    const groups = optionGroups(variants);
+    const selection = selectionOf(variant);
 
     useEffect(() => {
         setVariantId(null);
@@ -43,22 +46,31 @@ export default function BuyBox({ product, onVariantChange }) {
     return (
         <div className="ks-buybox">
             {variants.length > 1 && (
-                <div className="ks-buy-group">
-                    <p className="ks-buy-label">Chọn phiên bản</p>
-                    <div className="ks-variants" role="radiogroup" aria-label="Phiên bản">
-                        {variants.map((v) => {
-                            const vp = variantPrices(v);
-                            const checked = v.variantId === variant?.variantId;
-                            return (
-                                <button key={v.variantId} type="button" role="radio" aria-checked={checked}
-                                    className={checked ? "is-active" : undefined} onClick={() => choose(v)}>
-                                    {checked && <Check size={12} className="ks-variant-tick" aria-hidden="true" />}
-                                    <strong>{v.variantName || v.sku}</strong>
-                                    {vp.final ? <span>{fmtVND(vp.final)}</span> : null}
+                <div className="ks-options">
+                    {groups ? groups.map((g) => (
+                        <div key={g.id} className={`ks-option-row${g.isColor ? " is-color" : ""}`} role="radiogroup" aria-label={g.name}>
+                            {g.options.map((o) => {
+                                const checked = selection[g.id] === o.id;
+                                const match = matchVariant(variants, selection, g.id, o.id);
+                                return (
+                                    <button key={o.id} type="button" role="radio" aria-checked={checked}
+                                        className={match.exact ? undefined : "is-unavailable"} onClick={() => choose(match.variant)}>
+                                        {g.isColor && o.color && <span className="ks-option-dot" style={{ background: o.color }} aria-hidden="true" />}
+                                        {o.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )) : (
+                        <div className="ks-option-row" role="radiogroup" aria-label="Phiên bản">
+                            {variants.map((v) => (
+                                <button key={v.variantId} type="button" role="radio" aria-checked={v.variantId === variant?.variantId}
+                                    onClick={() => choose(v)}>
+                                    {v.variantName || v.sku}
                                 </button>
-                            );
-                        })}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
 
