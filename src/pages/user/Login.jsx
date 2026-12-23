@@ -6,7 +6,8 @@ import { Expo, gsap, Quad } from 'gsap';
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { TweenMax } from 'gsap/gsap-core';
 import { jwtDecode } from 'jwt-decode';
-import { getAuthInfo, setAccessToken } from '../../utils/getAuthInfo';
+import { setAccessToken } from '../../utils/getAuthInfo';
+import { openStaffPortal } from '../../utils/staffPortal';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -27,12 +28,9 @@ export default function Login() {
                 return;
             }
 
-            const path =
-                decoded.role.name === "ADMIN"
-                    ? "/admin/dashboard"
-                    : "/";
+            if (openStaffPortal(token, decoded.role?.name)) return;
 
-            navigate(path, { replace: true });
+            navigate("/", { replace: true });
         } catch {
             localStorage.removeItem("access_token");
         }
@@ -56,16 +54,17 @@ export default function Login() {
                 return;
             }
 
+            const decoded = jwtDecode(data.access_token);
+
+            try {
+                if (openStaffPortal(data.access_token, decoded.role?.name)) return;
+            } catch (err) {
+                alert(err.message);
+                return;
+            }
+
             setAccessToken(data.access_token);
-
-            const decoded = getAuthInfo();
-            console.log("   decoded", decoded);
-            const path =
-                decoded.role.name === "ADMIN"
-                    ? "/admin/dashboard"
-                    : "/";
-
-            navigate(path, { replace: true });
+            navigate("/", { replace: true });
 
         } catch {
             alert("Không kết nối được máy chủ");
@@ -478,7 +477,8 @@ export default function Login() {
 
                 <div className="form-floating mb-3">
                     <input
-                        type="email"
+                        type="text"
+                        autoComplete="username"
                         className="form-control"
                         id="email"
                         placeholder=""
@@ -486,7 +486,7 @@ export default function Login() {
                         onChange={e => setEmail(e.target.value)}
                         required
                     />
-                    <label htmlFor="floatingInput">Email</label>
+                    <label htmlFor="email" style={{ fontSize: ".8125rem" }}>Email, tên đăng nhập hoặc số điện thoại</label>
                 </div>
 
                 <div className="form-floating mb-3">
@@ -494,19 +494,19 @@ export default function Login() {
                         type="password"
                         id="password"
                         className="form-control"
-                        placeholder="Password"
+                        placeholder="Mật khẩu"
                         value={password}
                         onChange={e => setPassword(e.target.value)}
 
                     />
-                    <label htmlFor="floatingPassword">Password</label>
+                    <label htmlFor="password">Mật khẩu</label>
                 </div>
 
                 <div className="form-check text-start my-3">
                     <NavLink to="/register">Chưa có tài khoản</NavLink>
                 </div>
 
-                <button className="btn btn-primary w-100 py-2" type="submit">Sign in</button>
+                <button className="btn btn-primary w-100 py-2" type="submit">Đăng nhập</button>
             </form>
         </div>
     );
