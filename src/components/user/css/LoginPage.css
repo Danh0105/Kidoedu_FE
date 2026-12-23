@@ -42,7 +42,7 @@
 .login-input > svg { position: absolute; top: 50%; left: 14px; color: var(--ks-muted); transform: translateY(-50%); pointer-events: none; }
 .login-input .form-control { min-height: 48px; padding-left: 43px; border-color: #8593a5; border-radius: 10px; }
 .login-input .form-control:focus { border-color: var(--ks-logo-blue); box-shadow: 0 0 0 3px rgba(21, 101, 230, .18); outline: none; }
-.login-input input#password { padding-right: 50px; }
+.login-input:has(button) input { padding-right: 50px; }
 .login-input button {
   position: absolute;
   inset: 2px 2px 2px auto;
