@@ -11,6 +11,7 @@ import usePaymentMethods from "../../hooks/usePaymentMethods";
 import '../../components/user/Checkout.css';
 import { QRCodeCanvas } from "qrcode.react";
 import calcDiscount from "../../utils/calcDiscount";
+import { getReferralCode } from "../../utils/referral";
 import VoucherForm from "../../components/user/CheckoutPage/VoucherForm";
 import { applyVoucher as applyVoucherApi } from "../../services/promotion";
 import { onRealtime } from "../../services/realtime";
@@ -84,6 +85,7 @@ export default function Checkout() {
       quantity: p.quantity,
       pricePerUnit: Number(p.pricing ?? p.price ?? p.variant?.price ?? p.data?.price),
     }));
+    const referralCode = getReferralCode();
 
     return {
       email: shippingInfo.email,
@@ -93,6 +95,7 @@ export default function Checkout() {
       ...(customer && { customerAddressId: shippingInfo.customerAddressId }),
       items,
       paymentMethod,
+      ...(referralCode && { referralCode }),
       promotionId: promotion?.id ?? undefined,
       ...(invoicePayload && { invoice: invoicePayload }),
     };
