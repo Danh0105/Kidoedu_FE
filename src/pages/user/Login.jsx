@@ -2,16 +2,21 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import "../../assets/user/sign-in.css";
 import "../../components/user/css/Login.css";
+import "../../components/user/css/LoginPage.css";
 import { Expo, gsap, Quad } from 'gsap';
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { TweenMax } from 'gsap/gsap-core';
 import { jwtDecode } from 'jwt-decode';
+import { Eye, EyeOff, LayoutGrid, LockKeyhole, PackageCheck, ShoppingBag, UserRound } from 'lucide-react';
 import { setAccessToken } from '../../utils/getAuthInfo';
 import { openStaffPortal } from '../../utils/staffPortal';
 
 export default function Login() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
     const navigate = useNavigate();
     const BASENAME = '';
     const containerRef = useRef(null);
@@ -38,7 +43,10 @@ export default function Login() {
 
     const login = async (event) => {
         event.preventDefault();
+        if (busy) return;
 
+        setBusy(true);
+        setError('');
         try {
             const res = await fetch(`${process.env.REACT_APP_API_URL}/auth/login`, {
                 method: "POST",
@@ -50,7 +58,7 @@ export default function Login() {
             const data = await res.json();
 
             if (!res.ok) {
-                alert("Sai tài khoản hoặc mật khẩu");
+                setError("Sai tài khoản hoặc mật khẩu.");
                 return;
             }
 
@@ -59,7 +67,7 @@ export default function Login() {
             try {
                 if (openStaffPortal(data.access_token, decoded.role?.name)) return;
             } catch (err) {
-                alert(err.message);
+                setError(err.message);
                 return;
             }
 
@@ -67,7 +75,9 @@ export default function Login() {
             navigate("/", { replace: true });
 
         } catch {
-            alert("Không kết nối được máy chủ");
+            setError("Không kết nối được máy chủ.");
+        } finally {
+            setBusy(false);
         }
     };
 
@@ -260,8 +270,19 @@ export default function Login() {
 
 
     return (
-        <div className="py-4 bg-body-tertiary d-flex justify-content-center">
-            <form style={{ width: "300px" }} onSubmit={login} ref={containerRef}>
+        <section className="login-page">
+            <div className="login-card">
+                <aside className="login-intro">
+                    <img src="/favicon.png" alt="" width="88" height="88" />
+                    <h2>Chào mừng bạn đến với KIDO EDU</h2>
+                    <ul>
+                        <li><ShoppingBag size={20} aria-hidden="true" />Mua sắm thiết bị giáo dục, robot và bộ STEM</li>
+                        <li><PackageCheck size={20} aria-hidden="true" />Theo dõi đơn hàng và địa chỉ giao hàng</li>
+                        <li><LayoutGrid size={20} aria-hidden="true" />Nhân viên được đưa thẳng đến trang làm việc</li>
+                    </ul>
+                </aside>
+
+                <form className="login-form" onSubmit={login} ref={containerRef}>
                 <div className="svgContainer">
                     <div>
                         <svg
@@ -473,41 +494,59 @@ export default function Login() {
                     </div>
                 </div>
 
-                <h1 className="h3 mb-3 fw-normal">Đăng nhập</h1>
+                <h1>Đăng nhập</h1>
 
-                <div className="form-floating mb-3">
-                    <input
-                        type="text"
-                        autoComplete="username"
-                        className="form-control"
-                        id="email"
-                        placeholder=""
-                        value={email}
-                        onChange={e => setEmail(e.target.value)}
-                        required
-                    />
-                    <label htmlFor="email" style={{ fontSize: ".8125rem" }}>Email, tên đăng nhập hoặc số điện thoại</label>
+                {error && <p className="login-error" role="alert">{error}</p>}
+
+                <div className="login-field">
+                    <label htmlFor="email">Email, tên đăng nhập hoặc số điện thoại</label>
+                    <div className="login-input">
+                        <UserRound size={19} aria-hidden="true" />
+                        <input
+                            type="text"
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            className="form-control"
+                            id="email"
+                            value={email}
+                            onChange={e => { setEmail(e.target.value); setError(''); }}
+                            required
+                        />
+                    </div>
                 </div>
 
-                <div className="form-floating mb-3">
-                    <input
-                        type="password"
-                        id="password"
-                        className="form-control"
-                        placeholder="Mật khẩu"
-                        value={password}
-                        onChange={e => setPassword(e.target.value)}
-
-                    />
+                <div className="login-field">
                     <label htmlFor="password">Mật khẩu</label>
+                    <div className="login-input">
+                        <LockKeyhole size={19} aria-hidden="true" />
+                        <input
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="current-password"
+                            id="password"
+                            className="form-control"
+                            value={password}
+                            onChange={e => { setPassword(e.target.value); setError(''); }}
+                            required
+                        />
+                        <button
+                            type="button"
+                            aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                            onClick={() => setShowPassword((visible) => !visible)}
+                        >
+                            {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                        </button>
+                    </div>
                 </div>
 
-                <div className="form-check text-start my-3">
-                    <NavLink to="/register">Chưa có tài khoản</NavLink>
-                </div>
+                <button className="ks-btn ks-btn-primary login-submit" type="submit" disabled={busy}>
+                    {busy ? "Đang đăng nhập…" : "Đăng nhập"}
+                </button>
 
-                <button className="btn btn-primary w-100 py-2" type="submit">Đăng nhập</button>
-            </form>
-        </div>
+                <p className="login-register">
+                    Chưa có tài khoản? <NavLink to="/register">Đăng ký</NavLink>
+                </p>
+                </form>
+            </div>
+        </section>
     );
 }
