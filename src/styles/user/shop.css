@@ -351,7 +351,8 @@ html { scrollbar-gutter: stable; }
 .ks-pricebox .ks-percent { font-size: .9rem; }
 .ks-pricebox-note { margin: 4px 0 0; font-size: .84rem; color: var(--ks-muted); }
 .ks-stock { margin: 6px 0 0; display: flex; align-items: center; gap: 5px; font-size: .84rem; color: #137a4b; }
-.ks-stock.is-out { color: var(--ks-red); }
+.ks-stock.is-backorder { align-items: flex-start; color: #9a4b00; }
+.ks-stock.is-backorder svg { flex: none; margin-top: 2px; }
 
 .ks-promobox { border: 1px solid #ffd9b5; border-radius: 10px; overflow: hidden; }
 .ks-promobox-head { margin: 0; display: flex; align-items: center; gap: 6px; background: #fff1e0; color: #b4580a; padding: 9px 12px; font-weight: 800; }

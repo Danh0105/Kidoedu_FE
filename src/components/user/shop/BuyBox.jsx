@@ -26,7 +26,7 @@ export default function BuyBox({ product, onVariantChange }) {
     const { base, final } = variantPrices(variant);
     const discount = base && final && base > final ? Math.round(((base - final) / base) * 100) : 0;
     const stock = variantStock(variant);
-    const outOfStock = stock === 0;
+    const backorder = stock != null && stock < quantity; // hết hàng vẫn đặt được, hẹn giao thêm 2–3 ngày
     const promotions = (product?.promotionApplicabilities ?? []).map((a) => a?.promotion).filter(Boolean);
 
     const choose = (v) => { setVariantId(v.variantId); onVariantChange?.(v); };
@@ -72,8 +72,11 @@ export default function BuyBox({ product, onVariantChange }) {
                 </div>
                 {variants.length === 1 && variant?.variantName && <p className="ks-pricebox-note">Phiên bản: {variant.variantName}</p>}
                 {Boolean(final) && stock != null && (
-                    <p className={`ks-stock${outOfStock ? " is-out" : ""}`}>
-                        <PackageCheck size={15} aria-hidden="true" /> {outOfStock ? "Tạm hết hàng" : `Còn hàng (${stock} sản phẩm)`}
+                    <p className={`ks-stock${backorder ? " is-backorder" : ""}`}>
+                        <PackageCheck size={15} aria-hidden="true" />
+                        <span>{backorder
+                            ? `${stock > 0 ? `Còn ${stock} sản phẩm, phần còn lại` : "Tạm hết hàng,"} cần thêm 2–3 ngày để chuẩn bị. Hàng có thể giao sớm hơn dự kiến.`
+                            : `Còn hàng (${stock} sản phẩm)`}</span>
                     </p>
                 )}
             </div>
@@ -104,12 +107,12 @@ export default function BuyBox({ product, onVariantChange }) {
                     </div>
 
                     <div className="ks-buy-actions">
-                        <button type="button" className="ks-buy-now" onClick={buyNow} disabled={!variant || outOfStock}>
-                            <strong>{outOfStock ? "Tạm hết hàng" : "MUA NGAY"}</strong>
+                        <button type="button" className="ks-buy-now" onClick={buyNow} disabled={!variant}>
+                            <strong>MUA NGAY</strong>
                             <span>Giao tận nơi hoặc nhận tại cửa hàng</span>
                         </button>
                         <div className="ks-buy-secondary">
-                            <button type="button" className="ks-add-cart" onClick={addToCart} disabled={!variant || outOfStock}>
+                            <button type="button" className="ks-add-cart" onClick={addToCart} disabled={!variant}>
                                 <ShoppingCart size={18} aria-hidden="true" /> Thêm vào giỏ
                             </button>
                             <a className="ks-call" href={HOTLINE_TEL}>
