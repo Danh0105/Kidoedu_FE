@@ -62,9 +62,9 @@ export default function Home() {
     const viewed = useViewedProducts();
 
     useSEO({
-        title: "KIDO EDU | Giải pháp công nghệ – giáo dục – chuyển đổi số",
+        title: "KIDOEDU",
         description: "KIDO EDU cung cấp giải pháp công nghệ, thiết bị giáo dục, chuyển đổi số toàn diện cho trường học và doanh nghiệp.",
-        canonical: "https://kidoedu.vn/",
+        canonical: "https://kidoedu.edu.vn/",
     });
 
     useEffect(() => {

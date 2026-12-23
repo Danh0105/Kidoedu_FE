@@ -9,7 +9,7 @@ export default function FeaturedProducts() {
     useSEO({
         title: "Sản phẩm nổi bật | KIDO EDU",
         description: "Danh sách các sản phẩm bán chạy và nổi bật nhất tại KIDO EDU.",
-        canonical: "https://kidoedu.vn/noi-bat",
+        canonical: "https://kidoedu.edu.vn/featuredproducts",
     });
     return <ProductListing title="Sản phẩm nổi bật" preset={{ featured: true }} itemFilter={isFeatured} />;
 }

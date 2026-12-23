@@ -6,7 +6,7 @@ export default function Store() {
     useSEO({
         title: "Cửa hàng thiết bị giáo dục | KIDO EDU",
         description: "Mua thiết bị giáo dục, phần mềm, giải pháp chuyển đổi số với giá tốt tại KIDO EDU.",
-        canonical: "https://kidoedu.vn/store",
+        canonical: "https://kidoedu.edu.vn/store",
     });
     return <ProductListing />;
 }

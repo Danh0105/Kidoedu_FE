@@ -9,7 +9,7 @@ export default function SearchProducts() {
     useSEO({
         title: q ? `Tìm kiếm "${q}" | KIDO EDU` : "Tìm kiếm sản phẩm | KIDO EDU",
         description: "Tìm kiếm thiết bị giáo dục, robot, bộ STEM và giải pháp công nghệ tại KIDO EDU.",
-        canonical: "https://kidoedu.vn/search",
+        canonical: "https://kidoedu.edu.vn/search",
     });
     return <ProductListing />;
 }

@@ -64,7 +64,7 @@ export default function Quotation({ apiBase = `${process.env.REACT_APP_API_URL}`
     title: "Yêu cầu báo giá thiết bị giáo dục | KIDO EDU",
     description:
       "Gửi yêu cầu báo giá nhanh chóng cho thiết bị giáo dục và giải pháp công nghệ tại KIDO EDU.",
-    canonical: "https://kidoedu.vn/bao-gia",
+    canonical: "https://kidoedu.edu.vn/quotation",
   });
 
   // 🖊 Khi thay đổi số lượng
