@@ -27,11 +27,20 @@ export async function fetchViewedProducts(limit = 12, signal) {
     return Array.isArray(data) ? data : [];
 }
 
+export async function fetchBrandsApi(categoryId, signal) {
+    const { data } = await api.get("/brands", {
+        params: { category_id: categoryId || undefined },
+        signal,
+    });
+    return Array.isArray(data) ? data : [];
+}
+
 export async function fetchAllProductsApi(params = {}, signal) {
     const {
         page = 1,
         limit = 12,
         category_id,
+        brand_id,
         sort,
         q,
         min_price,
@@ -45,6 +54,7 @@ export async function fetchAllProductsApi(params = {}, signal) {
             page,
             limit,
             ...(category_id && { category_id }),
+            ...(brand_id && { brand_id }),
             ...(sort && { sort }),
             ...(q && { q }),
             ...(min_price && { min: min_price }),

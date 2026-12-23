@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, Filter, X } from "lucide-react";
 import ShopProductCard, { ShopProductSkeleton } from "./ShopProductCard";
 import ProductRail from "./ProductRail";
 import { categoryIcon } from "./shopUtils";
-import { fetchAllProductsApi } from "../../../services/Product";
+import { fetchAllProductsApi, fetchBrandsApi } from "../../../services/Product";
 import { useCategories } from "../../../hooks/useCategories";
 import useViewedProducts from "../../../hooks/useViewedProducts";
 
@@ -37,10 +37,13 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
     const q = (params.get("q") ?? "").trim();
     const min = params.get("min") ?? "";
     const max = params.get("max") ?? "";
+    const brand = params.get("brand") ?? "";
+    const selectedBrands = brand.split(",").filter(Boolean);
     const sort = params.get("sort") ?? preset.sort ?? "";
     const featured = params.get("featured") === "1" || !!preset.featured;
     const discount = params.get("discount") === "1";
 
+    const [brands, setBrands] = useState([]);
     const [items, setItems] = useState([]);
     const [page, setPage] = useState(1);
     const [meta, setMeta] = useState({ total: 0, last_page: 0 });
@@ -49,7 +52,18 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
     const [retry, setRetry] = useState(0);
     const viewed = useViewedProducts();
 
-    const filterKey = [cat, q, min, max, sort, featured, discount].join("|");
+    const filterKey = [cat, q, min, max, brand, sort, featured, discount].join("|");
+
+    useEffect(() => {
+        const ctl = new AbortController();
+        setBrands([]);
+        fetchBrandsApi(cat, ctl.signal).then((list) => {
+            if (!ctl.signal.aborted) setBrands(list);
+        }).catch(() => {
+            // API chưa hỗ trợ thương hiệu thì ẩn bộ lọc này.
+        });
+        return () => ctl.abort();
+    }, [cat]);
 
     // Đổi bộ lọc → về trang 1
     useEffect(() => { setPage(1); setItems([]); }, [filterKey]);
@@ -61,6 +75,7 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
         fetchAllProductsApi({
             page, limit: PAGE_SIZE, status: 4,
             ...(cat && { category_id: cat }),
+            ...(brand && { brand_id: brand }),
             ...(q && { q }),
             ...(sort && { sort }),
             ...(min && { min_price: min }),
@@ -87,13 +102,19 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
         setParams(p);
     };
 
+    const clearFilters = () => update({ min: "", max: "", brand: "", discount: "", featured: "", sort: "" });
+    const visibleBrands = brands.filter((b) => b.productCount > 0 || selectedBrands.includes(String(b.id)));
+    const brandLabel = selectedBrands.length > 1
+        ? `Thương hiệu (${selectedBrands.length})`
+        : brands.find((b) => String(b.id) === selectedBrands[0])?.name ?? "Thương hiệu";
+
     const current = categories.find(cat);
     const root = current?.parent != null ? categories.find(current.parent) : current;
     const chips = root ? root.children : categories.roots;
     const shown = itemFilter ? items.filter(itemFilter) : items;
     const remaining = Math.max(0, meta.total - items.length);
     const activeRange = PRICE_RANGES.find((r) => String(r.min ?? "") === min && String(r.max ?? "") === max);
-    const hasFilters = !!(min || max || discount || (featured && !preset.featured) || (sort && sort !== (preset.sort ?? "")));
+    const hasFilters = !!(min || max || brand || discount || (featured && !preset.featured) || (sort && sort !== (preset.sort ?? "")));
 
     const heading = title ?? (q ? <>Kết quả tìm kiếm cho <q>{q}</q></> : current?.name ?? "Tất cả sản phẩm");
 
@@ -157,6 +178,25 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
                                 ))}
                             </div>
                         </details>
+                        {visibleBrands.length > 0 && (
+                            <details className="ks-filter-drop ks-brand-filter">
+                                <summary className={brand ? "is-active" : undefined}>
+                                    {brandLabel} <ChevronDown size={14} aria-hidden="true" />
+                                </summary>
+                                <div className="ks-filter-pop">
+                                    {visibleBrands.map((b) => {
+                                        const id = String(b.id);
+                                        const selected = selectedBrands.includes(id);
+                                        return (
+                                            <button key={id} type="button" aria-pressed={selected} className={selected ? "is-active" : undefined}
+                                                onClick={() => update({ brand: (selected ? selectedBrands.filter((v) => v !== id) : [...selectedBrands, id]).join(",") })}>
+                                                {b.name} ({b.productCount})
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </details>
+                        )}
                         {PRICE_RANGES.slice(0, 3).map((r) => (
                             <button key={r.label} type="button" className={`ks-filter-chip ks-only-desktop${r === activeRange ? " is-active" : ""}`}
                                 aria-pressed={r === activeRange}
@@ -171,7 +211,7 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
                                 onClick={() => update({ featured: featured ? "" : "1" })}>Nổi bật</button>
                         )}
                         {hasFilters && (
-                            <button type="button" className="ks-filter-clear" onClick={() => update({ min: "", max: "", discount: "", featured: "", sort: "" })}>
+                            <button type="button" className="ks-filter-clear" onClick={clearFilters}>
                                 <X size={14} aria-hidden="true" /> Xoá bộ lọc
                             </button>
                         )}
@@ -197,7 +237,7 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
                     ) : !loading && !shown.length ? (
                         <div className="ks-empty">
                             <p>{q ? <>Không tìm thấy sản phẩm phù hợp với <q>{q}</q>.</> : "Không có sản phẩm phù hợp với bộ lọc."}</p>
-                            {hasFilters && <button type="button" className="ks-btn ks-btn-outline" onClick={() => update({ min: "", max: "", discount: "", featured: "", sort: "" })}>Xoá bộ lọc</button>}
+                            {hasFilters && <button type="button" className="ks-btn ks-btn-outline" onClick={clearFilters}>Xoá bộ lọc</button>}
                             {!hasFilters && <Link to="/store" className="ks-btn ks-btn-outline">Xem tất cả sản phẩm</Link>}
                         </div>
                     ) : (
