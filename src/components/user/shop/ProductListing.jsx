@@ -6,7 +6,8 @@ import ProductRail from "./ProductRail";
 import ScrollLoader from "./ScrollLoader";
 import { categoryIcon } from "./shopUtils";
 import { fetchAllProductsApi, fetchBrandsApi } from "../../../services/Product";
-import { useCategories } from "../../../hooks/useCategories";
+import { loadCategories, useCategories } from "../../../hooks/useCategories";
+import { groupCategories } from "./categoryGroups";
 import useViewedProducts from "../../../hooks/useViewedProducts";
 
 const PAGE_SIZE = 20;
@@ -18,6 +19,15 @@ const PRICE_RANGES = [
     { label: "Từ 10 - 20 triệu", min: 10000000, max: 20000000 },
     { label: "Trên 20 triệu", min: 20000000 },
 ];
+
+const findGroup = (roots, key) => groupCategories(roots).find((g) => g.key === key);
+
+/** category_id gửi API: một danh mục, hoặc mọi danh mục gốc của nhóm ("14,13,8"). */
+async function resolveCategoryId(cat, groupKey) {
+    if (cat || !groupKey) return cat;
+    const { roots } = await loadCategories();
+    return findGroup(roots, groupKey)?.rootIds.join(",");
+}
 
 const SORTS = [
     { value: "", label: "Phổ biến" },
@@ -35,6 +45,7 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
     const [params, setParams] = useSearchParams();
     const categories = useCategories();
     const cat = params.get("cat");
+    const groupKey = cat ? null : params.get("group");
     const q = (params.get("q") ?? "").trim();
     const min = params.get("min") ?? "";
     const max = params.get("max") ?? "";
@@ -53,18 +64,18 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
     const [retry, setRetry] = useState(0);
     const viewed = useViewedProducts();
 
-    const filterKey = [cat, q, min, max, brand, sort, featured, discount].join("|");
+    const filterKey = [cat, groupKey, q, min, max, brand, sort, featured, discount].join("|");
 
     useEffect(() => {
         const ctl = new AbortController();
         setBrands([]);
-        fetchBrandsApi(cat, ctl.signal).then((list) => {
+        resolveCategoryId(cat, groupKey).then((id) => fetchBrandsApi(id, ctl.signal)).then((list) => {
             if (!ctl.signal.aborted) setBrands(list);
         }).catch(() => {
             // API chưa hỗ trợ thương hiệu thì ẩn bộ lọc này.
         });
         return () => ctl.abort();
-    }, [cat]);
+    }, [cat, groupKey]);
 
     // Đổi bộ lọc → về trang 1
     useEffect(() => { setPage(1); setItems([]); }, [filterKey]);
@@ -73,9 +84,9 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
         const ctl = new AbortController();
         setLoading(true);
         setError("");
-        fetchAllProductsApi({
+        resolveCategoryId(cat, groupKey).then((categoryId) => fetchAllProductsApi({
             page, limit: PAGE_SIZE, status: 4,
-            ...(cat && { category_id: cat }),
+            ...(categoryId && { category_id: categoryId }),
             ...(brand && { brand_id: brand }),
             ...(q && { q }),
             ...(sort && { sort }),
@@ -83,7 +94,7 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
             ...(max && { max_price: max }),
             ...(featured && { featured: 1 }),
             ...(discount && { discount: 1 }),
-        }, ctl.signal).then((res) => {
+        }, ctl.signal)).then((res) => {
             const list = res?.data ?? [];
             setItems((prev) => (page === 1 ? list : [...prev, ...list]));
             setMeta({ total: res?.meta?.total ?? list.length, last_page: res?.meta?.last_page ?? 1 });
@@ -111,12 +122,14 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
 
     const current = categories.find(cat);
     const root = current?.parent != null ? categories.find(current.parent) : current;
-    const chips = root ? root.children : categories.roots;
+    const group = groupKey ? findGroup(categories.roots, groupKey) : null;
+    const chips = root ? root.children
+        : group ? group.rootIds.map((id) => categories.find(id)) : categories.roots;
     const shown = itemFilter ? items.filter(itemFilter) : items;
     const activeRange = PRICE_RANGES.find((r) => String(r.min ?? "") === min && String(r.max ?? "") === max);
     const hasFilters = !!(min || max || brand || discount || (featured && !preset.featured) || (sort && sort !== (preset.sort ?? "")));
 
-    const heading = title ?? (q ? <>Kết quả tìm kiếm cho <q>{q}</q></> : current?.name ?? "Tất cả sản phẩm");
+    const heading = title ?? (q ? <>Kết quả tìm kiếm cho <q>{q}</q></> : current?.name ?? group?.name ?? "Tất cả sản phẩm");
 
     const crumbs = useMemo(() => {
         const list = [{ to: "/", label: "Trang chủ" }];
@@ -124,9 +137,10 @@ export default function ProductListing({ title, preset = {}, itemFilter, showCat
         else if (root) {
             list.push({ to: `/store?cat=${root.id}`, label: root.name });
             if (current && current !== root) list.push({ label: current.name });
-        } else list.push({ label: typeof title === "string" ? title : "Cửa hàng" });
+        } else if (group) list.push({ label: group.name });
+        else list.push({ label: typeof title === "string" ? title : "Cửa hàng" });
         return list;
-    }, [q, root, current, title]);
+    }, [q, root, current, group, title]);
 
     return (
         <main className="ks-page">

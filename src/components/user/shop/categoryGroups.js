@@ -28,6 +28,7 @@ const GROUPS = [
 const OTHER = { key: "khac", name: "Danh mục khác", sub: "Sản phẩm khác", icon: LayoutGrid };
 
 export const groupHref = (key) => `/danh-muc#${key}`;
+const groupStoreHref = (key) => `/store?group=${key}`;
 
 const toItem = (c) => ({ id: c.id, name: c.name.trim(), to: `/store?cat=${encodeURIComponent(c.id)}` });
 
@@ -40,12 +41,15 @@ export function groupCategories(roots) {
         if (index < 0) rest.push(root);
         else buckets[index].push({ root, order: GROUPS[index].match.findIndex((re) => re.test(slug)) });
     }
+    buckets.forEach((b) => b.sort((x, y) => x.order - y.order));
     const itemsOf = (list) => [...list, ...list.flatMap((r) => r.children)].map(toItem);
     const groups = GROUPS.map(({ match, items, ...group }, i) => ({
         ...group,
-        items: items ?? itemsOf(buckets[i].sort((a, b) => a.order - b.order).map((x) => x.root)),
+        to: items ? items[0].to : groupStoreHref(group.key),
+        rootIds: buckets[i].map((x) => x.root.id),
+        items: items ?? itemsOf(buckets[i].map((x) => x.root)),
     }));
-    if (rest.length) groups.push({ ...OTHER, items: itemsOf(rest) });
+    if (rest.length) groups.push({ ...OTHER, to: groupStoreHref(OTHER.key), rootIds: rest.map((r) => r.id), items: itemsOf(rest) });
     // Khi danh mục đã tải xong thì bỏ nhóm không có gì để bấm
     return roots.length ? groups.filter((g) => g.items.length) : groups;
 }

@@ -6,7 +6,7 @@ import { normalizeCategories } from "../components/user/shop/shopUtils";
 let cache = null;
 let pending = null;
 
-function load() {
+export function loadCategories() {
     if (cache) return Promise.resolve(cache);
     if (!pending) {
         pending = fetchCategoriesApi()
@@ -22,7 +22,7 @@ export function useCategories() {
     const [state, setState] = useState(cache ?? EMPTY);
     useEffect(() => {
         let active = true;
-        load().then((c) => active && setState(c)).catch(() => { });
+        loadCategories().then((c) => active && setState(c)).catch(() => { });
         return () => { active = false; };
     }, []);
     return state;

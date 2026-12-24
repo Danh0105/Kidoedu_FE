@@ -9,7 +9,7 @@ import logo from "../../assets/user/Logo.png";
 import { CartContext } from '../../hooks/CartContext';
 import { openPhoneAuth } from '../../components/user/PhoneAuthModal';
 import CategoryGroupCards from '../../components/user/shop/CategoryGroupCards';
-import { groupHref, useCategoryGroups } from '../../components/user/shop/categoryGroups';
+import { useCategoryGroups } from '../../components/user/shop/categoryGroups';
 import { HOTLINE, HOTLINE_TEL, imgUrl } from '../../components/user/shop/shopUtils';
 
 const pageLinks = [
@@ -67,7 +67,7 @@ function CategoryPeek({ groups, pathname }) {
         <nav className={shown ? "ks-catpeek is-shown" : "ks-catpeek"} aria-label="Danh mục nhanh">
             <ul>
                 {groups.map((g) => (
-                    <li key={g.key}><Link to={groupHref(g.key)}><g.icon size={17} aria-hidden="true" />{g.name}</Link></li>
+                    <li key={g.key}><Link to={g.to}><g.icon size={17} aria-hidden="true" />{g.name}</Link></li>
                 ))}
             </ul>
         </nav>
@@ -257,7 +257,7 @@ export default function Header() {
             <nav className="ks-catnav" aria-label="Danh mục sản phẩm">
                 <ul className="ks-container">
                     {groups.map((g) => (
-                        <li key={g.key}><Link to={groupHref(g.key)}><g.icon size={17} aria-hidden="true" />{g.name}</Link></li>
+                        <li key={g.key}><Link to={g.to}><g.icon size={17} aria-hidden="true" />{g.name}</Link></li>
                     ))}
                 </ul>
             </nav>
@@ -295,7 +295,7 @@ export default function Header() {
                         <ul className="ks-drawer-cats" onClick={() => setDrawerOpen(false)}>
                             {groups.map((g) => (
                                 <li key={g.key}>
-                                    <Link to={groupHref(g.key)}><g.icon size={18} aria-hidden="true" />{g.name}</Link>
+                                    <Link to={g.to}><g.icon size={18} aria-hidden="true" />{g.name}</Link>
                                     <ul>{g.items.map((c) => <li key={c.id}><Link to={c.to}>{c.name}</Link></li>)}</ul>
                                 </li>
                             ))}
